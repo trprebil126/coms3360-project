@@ -1,0 +1,105 @@
+#ifndef QUADRIC_H
+#define QUADRIC_H
+
+#include "hittable.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <memory>
+#include <stdexcept>
+#include <utility>
+
+// ax^2 + by^2 + cz^2 + dxy + exz + fyz + gx + hy + iz + j = 0
+struct quadric_coefficients {
+    double a, b, c, d, e, f, g, h, i, j;
+};
+
+class quadric : public hittable {
+  public:
+    quadric(const quadric_coefficients& coefficients, const point3& minimum,
+            const point3& maximum, std::shared_ptr<material> mat)
+        : q(coefficients), bbox(minimum, maximum), mat(std::move(mat)) {
+        if (!this->mat) throw std::invalid_argument("Quadric material can't be null");
+        const std::array<double, 10> values = {q.a, q.b, q.c, q.d, q.e,
+                                                q.f, q.g, q.h, q.i, q.j};
+        for (const auto value : values) {
+            if (!std::isfinite(value)) throw std::invalid_argument("Quadric coefficients must be finite");
+        }
+        if (q.a == 0 && q.b == 0 && q.c == 0 && q.d == 0 && q.e == 0 && q.f == 0) {
+            throw std::invalid_argument("Quadric needs a quadratic coefficient");
+        }
+        for (int axis = 0; axis < 3; ++axis) {
+            if (!std::isfinite(minimum[axis]) || !std::isfinite(maximum[axis]) ||
+                minimum[axis] >= maximum[axis]) {
+                throw std::invalid_argument("Quadric bounds must be finite and ordered");
+            }
+        }
+    }
+
+    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+        const auto& p = r.origin();
+        const auto& v = r.direction();
+        const auto a = quadratic(v);
+        const auto b = 2 * q.a * p.x() * v.x() + 2 * q.b * p.y() * v.y()
+                     + 2 * q.c * p.z() * v.z()
+                     + q.d * (p.x() * v.y() + p.y() * v.x())
+                     + q.e * (p.x() * v.z() + p.z() * v.x())
+                     + q.f * (p.y() * v.z() + p.z() * v.y())
+                     + q.g * v.x() + q.h * v.y() + q.i * v.z();
+        const auto c = quadratic(p) + q.g * p.x() + q.h * p.y() + q.i * p.z() + q.j;
+        if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c)) {
+            throw std::logic_error("Quadric intersection coefficients must be finite");
+        }
+        if (a == 0) {
+            return b != 0 && try_root(-c / b, r, ray_t, record);
+        }
+        const auto discriminant = b * b - 4 * a * c;
+        if (!std::isfinite(discriminant)) {
+            throw std::logic_error("Quadric discriminant must be finite");
+        }
+        if (discriminant < 0) return false;
+        const auto root = std::sqrt(discriminant);
+        const auto stable = -0.5 * (b + std::copysign(root, b));
+        if (stable == 0) return try_root(-b / (2 * a), r, ray_t, record);
+        auto first = stable / a;
+        auto second = c / stable;
+        if (first > second) std::swap(first, second);
+        return try_root(first, r, ray_t, record) || try_root(second, r, ray_t, record);
+    }
+
+    aabb bounding_box() const override { return bbox; }
+
+  private:
+    double quadratic(const vec3& p) const {
+        return q.a * p.x() * p.x() + q.b * p.y() * p.y() + q.c * p.z() * p.z()
+             + q.d * p.x() * p.y() + q.e * p.x() * p.z() + q.f * p.y() * p.z();
+    }
+
+    bool try_root(double t, const ray& r, interval ray_t, hit_record& record) const {
+        if (!std::isfinite(t) || !ray_t.contains(t)) return false;
+        const auto p = r.at(t);
+        for (int axis = 0; axis < 3; ++axis) {
+            if (!std::isfinite(p[axis]) || !bbox.axis(axis).contains(p[axis])) return false;
+        }
+        const vec3 gradient(2 * q.a * p.x() + q.d * p.y() + q.e * p.z() + q.g,
+                            2 * q.b * p.y() + q.d * p.x() + q.f * p.z() + q.h,
+                            2 * q.c * p.z() + q.e * p.x() + q.f * p.y() + q.i);
+        const auto length = gradient.length();
+        if (!std::isfinite(length)) throw std::logic_error("Quadric normal must be finite");
+        if (length == 0) return false;
+        record.t = t;
+        record.point = p;
+        record.mat = mat;
+        record.u = 0;
+        record.v = 0;
+        record.set_face_normal(r, gradient / length);
+        return true;
+    }
+
+    quadric_coefficients q;
+    aabb bbox;
+    std::shared_ptr<material> mat;
+};
+
+#endif

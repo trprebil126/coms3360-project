@@ -5,11 +5,100 @@
 #include "bvh.h"
 #include "constant_medium.h"
 #include "hittable_list.h"
+#include "mesh.h"
 #include "quad.h"
+#include "quadric.h"
 #include "sphere.h"
 #include "triangle.h"
 
 #include <memory>
+
+void quadric_scene() {
+    hittable_list world;
+    auto ground = std::make_shared<checker_texture>(0.6, color(0.7, 0.7, 0.7),
+                                                    color(0.18, 0.18, 0.18));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
+                                       std::make_shared<lambertian>(ground)));
+    auto copper = std::make_shared<metal>(color(0.85, 0.5, 0.25), 0.15);
+    auto blue = std::make_shared<lambertian>(color(0.15, 0.4, 0.8));
+    auto gold = std::make_shared<lambertian>(color(0.8, 0.55, 0.12));
+    // Ellipsoid: x^2 + y^2/2.25 + z^2 = 1.
+    auto ellipsoid = std::make_shared<quadric>(
+        quadric_coefficients{1, 1.0 / 2.25, 1, 0, 0, 0, 0, 0, 0, -1},
+        point3(-1, -1.5, -1), point3(1, 1.5, 1), copper);
+    world.add(std::make_shared<translate>(ellipsoid, vec3(-2.5, 1.5, 0)));
+    // Cylinder: x^2 + z^2 = 1, clipped to a height of 2.
+    auto cylinder = std::make_shared<quadric>(
+        quadric_coefficients{1, 0, 1, 0, 0, 0, 0, 0, 0, -1},
+        point3(-1, 0, -1), point3(1, 2, 1), blue);
+    world.add(cylinder);
+    // Paraboloid: x^2 + z^2 = y, clipped to a height of 2.
+    auto paraboloid = std::make_shared<quadric>(
+        quadric_coefficients{1, 0, 1, 0, 0, 0, 0, -1, 0, 0},
+        point3(-1.5, 0, -1.5), point3(1.5, 2, 1.5), gold);
+    world.add(std::make_shared<translate>(paraboloid, vec3(2.5, 0, 0)));
+
+    camera cam;
+    cam.aspect_ratio = 16.0 / 9.0;
+    cam.image_width = 600;
+    cam.samples_per_pixel = 100;
+    cam.max_depth = 20;
+    cam.thread_count = 4;
+    cam.vfov = 40;
+    cam.lookfrom = point3(6, 4, 11);
+    cam.lookat = point3(0, 1, 0);
+    cam.render(world);
+}
+
+void cube_map_scene() {
+    hittable_list world;
+    auto ground_texture = std::make_shared<checker_texture>(
+        0.7, color(0.75, 0.75, 0.75), color(0.18, 0.18, 0.18));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
+                                       std::make_shared<lambertian>(ground_texture)));
+    auto earth = std::make_shared<lambertian>(std::make_shared<image_texture>("assets/earthmap.jpg"));
+    world.add(std::make_shared<translate>(load_obj("assets/pyramid.obj", earth), vec3(0, 0, -0.5)));
+    world.add(std::make_shared<sphere>(point3(-2, 0.75, 0.3), 0.75,
+                                       std::make_shared<metal>(color(0.9, 0.9, 0.9))));
+    world.add(std::make_shared<sphere>(point3(2, 0.75, 0.3), 0.75,
+                                       std::make_shared<dielectric>(1.5)));
+    world.add(std::make_shared<sphere>(point3(0, 0.45, 2), 0.45,
+                                       std::make_shared<lambertian>(color(0.8, 0.2, 0.1))));
+
+    camera cam;
+    cam.aspect_ratio = 16.0 / 9.0;
+    cam.image_width = 600;
+    cam.samples_per_pixel = 100;
+    cam.max_depth = 20;
+    cam.thread_count = 4;
+    cam.vfov = 40;
+    cam.lookfrom = point3(6, 3.5, 9);
+    cam.lookat = point3(0, 0.7, 0);
+    cam.skybox = std::make_shared<cube_map>(std::array<std::string, 6>{
+        "assets/cube_map/pos_x.pnm", "assets/cube_map/neg_x.pnm",
+        "assets/cube_map/pos_y.pnm", "assets/cube_map/neg_y.pnm",
+        "assets/cube_map/pos_z.pnm", "assets/cube_map/neg_z.pnm"});
+    cam.render(world);
+}
+
+void mesh_scene() {
+    hittable_list world;
+    auto texture = std::make_shared<image_texture>("assets/earthmap.jpg");
+    auto surface = std::make_shared<lambertian>(texture);
+    world.add(load_obj("assets/pyramid.obj", surface));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
+                                      std::make_shared<lambertian>(color(0.7, 0.7, 0.7))));
+    camera cam;
+    cam.aspect_ratio = 1;
+    cam.image_width = 600;
+    cam.samples_per_pixel = 100;
+    cam.max_depth = 20;
+    cam.vfov = 35;
+    cam.lookfrom = point3(4, 3, 6);
+    cam.lookat = point3(0, 0.8, 0);
+    cam.vup = vec3(0, 1, 0);
+    cam.render(world);
+}
 
 void textured_triangles() {
     auto texture = std::make_shared<image_texture>("assets/earthmap.jpg");
@@ -357,16 +446,25 @@ void final_scene(int image_width, int samples_per_pixel, int max_depth) {
     cam.render(world);
 }
 
-void cornell_box_baseline(bool stratified_sampling = false, bool uniform_sampling = false,
-                          bool uniform_material = false, bool light_only_sampling = false,
-                          bool hittable_light_sampling = false, bool mixture_sampling = false,
-                          bool sphere_sampling = false, bool sample_sphere_and_light = false) {
+struct cornell_options {
+    bool stratified_sampling = false;
+    bool uniform_sampling = false;
+    bool uniform_material = false;
+    bool light_only_sampling = false;
+    bool hittable_light_sampling = false;
+    bool mixture_sampling = false;
+    bool sphere_sampling = false;
+    bool sample_sphere_and_light = false;
+    bool add_triangle = false;
+};
+
+void cornell_box_baseline(const cornell_options& options = {}) {
     hittable_list world;
 
-    const auto diffuse = [uniform_sampling, uniform_material](const color& albedo)
+    const auto diffuse = [&options](const color& albedo)
         -> std::shared_ptr<material> {
-        if (uniform_material) return std::make_shared<uniform_diffuse>(albedo);
-        return std::make_shared<lambertian>(albedo, uniform_sampling);
+        if (options.uniform_material) return std::make_shared<uniform_diffuse>(albedo);
+        return std::make_shared<lambertian>(albedo, options.uniform_sampling);
     };
     auto red = diffuse(color(0.65, 0.05, 0.05));
     auto white = diffuse(color(0.73, 0.73, 0.73));
@@ -388,8 +486,8 @@ void cornell_box_baseline(bool stratified_sampling = false, bool uniform_samplin
     world.add(box1);
 
     std::shared_ptr<sphere> glass_sphere;
-    if (sphere_sampling || sample_sphere_and_light) {
-        glass_sphere = std::make_shared<sphere>(point3(190, 90, 190), 90,
+    if (options.sphere_sampling || options.sample_sphere_and_light) {
+        glass_sphere = std::make_shared<sphere>(point3(options.add_triangle ? 278 : 190, 90, 190), 90,
                                                std::make_shared<dielectric>(1.5));
         world.add(glass_sphere);
     } else {
@@ -399,31 +497,47 @@ void cornell_box_baseline(bool stratified_sampling = false, bool uniform_samplin
         world.add(box2);
     }
 
+    if (options.add_triangle) {
+        auto aluminum = std::make_shared<metal>(color(0.8, 0.85, 0.88), 0.0);
+        world.add(std::make_shared<triangle>(
+            point3(85, 80, 350), point3(260, 80, 288), point3(172.5, 390, 319), aluminum));
+    }
+
     camera cam;
     cam.aspect_ratio = 1.0;
     cam.image_width = 600;
-    cam.samples_per_pixel = mixture_sampling ? 1000
-                          : (light_only_sampling || hittable_light_sampling) ? 10 : 64;
+    cam.samples_per_pixel = options.mixture_sampling ? 1000
+                          : (options.light_only_sampling || options.hittable_light_sampling) ? 10 : 64;
     cam.max_depth = 50;
-    cam.stratified_sampling = stratified_sampling;
-    cam.light_only_sampling = light_only_sampling;
-    cam.mixture_sampling = mixture_sampling;
+    cam.stratified_sampling = options.stratified_sampling;
+    cam.thread_count = 4;
+    cam.light_only_sampling = options.light_only_sampling;
+    cam.mixture_sampling = options.mixture_sampling;
     cam.background = color(0, 0, 0);
     cam.vfov = 40;
     cam.lookfrom = point3(278, 278, -800);
     cam.lookat = point3(278, 278, 0);
     cam.vup = vec3(0, 1, 0);
     cam.defocus_angle = 0;
-    if (sample_sphere_and_light) {
+    if (options.sample_sphere_and_light) {
         hittable_list targets;
         targets.add(lights);
         targets.add(glass_sphere);
         cam.render(world, targets);
-    } else if (sphere_sampling) cam.render(world, *glass_sphere);
-    else if (hittable_light_sampling || mixture_sampling) cam.render(world, *lights);
+    } else if (options.sphere_sampling) cam.render(world, *glass_sphere);
+    else if (options.hittable_light_sampling || options.mixture_sampling) cam.render(world, *lights);
     else cam.render(world);
 }
 
+void cornell_scene() {
+    cornell_options options;
+    options.stratified_sampling = true;
+    options.mixture_sampling = true;
+    options.sample_sphere_and_light = true;
+    options.add_triangle = true;
+    cornell_box_baseline(options);
+}
+
 int main() {
-    textured_triangles();
+    cube_map_scene();
 }

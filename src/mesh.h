@@ -1,0 +1,111 @@
+#ifndef MESH_H
+#define MESH_H
+
+#include "bvh.h"
+#include "triangle.h"
+
+#include <charconv>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+inline std::size_t obj_index(const std::string& text, std::size_t count) {
+    int index = 0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), index);
+    if (result.ec != std::errc() || result.ptr != text.data() + text.size() || index == 0) {
+        throw std::runtime_error("Invalid OBJ index");
+    }
+    const auto resolved = index > 0 ? static_cast<long long>(index) - 1
+                                    : static_cast<long long>(count) + index;
+    if (resolved < 0 || static_cast<unsigned long long>(resolved) >= count) {
+        throw std::runtime_error("OBJ index out of range");
+    }
+    return static_cast<std::size_t>(resolved);
+}
+
+inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertices,
+                         const std::vector<triangle::uv>& uvs,
+                         const std::shared_ptr<material>& mat, hittable_list& triangles) {
+    std::string corners[3], extra;
+    if (!(fields >> corners[0] >> corners[1] >> corners[2]) || (fields >> extra)) {
+        throw std::runtime_error("Faces must have three vertices");
+    }
+    std::size_t positions[3];
+    std::size_t texcoords[3] = {};
+    const bool textured = corners[0].find('/') != std::string::npos;
+    for (int i = 0; i < 3; ++i) {
+        const auto slash = corners[i].find('/');
+        if ((slash != std::string::npos) != textured ||
+            (textured && corners[i].find('/', slash + 1) != std::string::npos)) {
+            throw std::runtime_error("Use vertex or vertex/texture indices for every corner");
+        }
+        positions[i] = obj_index(corners[i].substr(0, slash), vertices.size());
+        if (textured) texcoords[i] = obj_index(corners[i].substr(slash + 1), uvs.size());
+    }
+    if (textured) {
+        triangles.add(std::make_shared<triangle>(
+            vertices[positions[0]], vertices[positions[1]], vertices[positions[2]],
+            uvs[texcoords[0]], uvs[texcoords[1]], uvs[texcoords[2]], mat));
+    } else {
+        triangles.add(std::make_shared<triangle>(
+            vertices[positions[0]], vertices[positions[1]], vertices[positions[2]], mat));
+    }
+}
+
+inline hittable_list read_obj(std::istream& input, const std::string& name,
+                              const std::shared_ptr<material>& mat) {
+    if (!mat) throw std::invalid_argument("Mesh material can't be null");
+    std::vector<point3> vertices;
+    std::vector<triangle::uv> uvs;
+    hittable_list triangles;
+    std::string line;
+    int line_number = 0;
+    while (std::getline(input, line)) {
+        ++line_number;
+        const auto comment = line.find('#');
+        if (comment != std::string::npos) line.erase(comment);
+        std::istringstream fields(line);
+        std::string type;
+        if (!(fields >> type)) continue;
+        try {
+            if (type == "v") {
+                double x, y, z;
+                std::string extra;
+                if (!(fields >> x >> y >> z) || (fields >> extra) ||
+                    !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+                    throw std::runtime_error("Expected three vertex coordinates");
+                }
+                vertices.emplace_back(x, y, z);
+            } else if (type == "vt") {
+                double u, v;
+                std::string extra;
+                if (!(fields >> u >> v) || (fields >> extra) ||
+                    !std::isfinite(u) || !std::isfinite(v)) {
+                    throw std::runtime_error("Expected two texture coordinates");
+                }
+                uvs.push_back({u, v});
+            } else if (type == "f") {
+                add_obj_face(fields, vertices, uvs, mat, triangles);
+            } else if (type != "o" && type != "g") {
+                throw std::runtime_error("Unsupported OBJ record: " + type);
+            }
+        } catch (const std::runtime_error& e) {
+            throw std::runtime_error(name + ":" + std::to_string(line_number) + ": " + e.what());
+        } catch (const std::invalid_argument& e) {
+            throw std::runtime_error(name + ":" + std::to_string(line_number) + ": " + e.what());
+        }
+    }
+    if (input.bad() || !input.eof()) throw std::runtime_error("Can't read OBJ file: " + name);
+    if (triangles.get_objects().empty()) throw std::runtime_error("OBJ has no triangles: " + name);
+    return triangles;
+}
+
+inline std::shared_ptr<hittable> load_obj(const std::string& filename,
+                                          const std::shared_ptr<material>& mat) {
+    std::ifstream input(filename);
+    if (!input) throw std::runtime_error("Can't open OBJ file: " + filename);
+    return std::make_shared<bvh_node>(read_obj(input, filename, mat));
+}
+
+#endif
