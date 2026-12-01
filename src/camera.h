@@ -3,6 +3,7 @@
 
 #include "color.h"
 #include "hittable.h"
+#include "material.h"
 #include "rtweekend.h"
 
 #include <cmath>
@@ -14,6 +15,14 @@ class camera {
   public:
     double aspect_ratio = 1.0;
     int image_width = 100;
+    int samples_per_pixel = 10;
+    int max_depth = 50;
+    double vfov = 90;
+    point3 lookfrom = point3(0, 0, 0);
+    point3 lookat = point3(0, 0, -1);
+    vec3 vup = vec3(0, 1, 0);
+    double defocus_angle = 0;
+    double focus_dist = 10;
 
     void render(const hittable& world, std::ostream& out = std::cout,
                 std::ostream& progress = std::clog) {
@@ -23,9 +32,11 @@ class camera {
         for (int j = 0; j < image_height; ++j) {
             progress << "\rScanlines remaining: " << (image_height - j) << ' ' << std::flush;
             for (int i = 0; i < image_width; ++i) {
-                const auto pixel_center = pixel00_loc + i * pixel_delta_u + j * pixel_delta_v;
-                const ray r(center, pixel_center - center);
-                write_color(out, ray_color(r, world));
+                color pixel_color(0, 0, 0);
+                for (int sample = 0; sample < samples_per_pixel; ++sample) {
+                    pixel_color += ray_color(get_ray(i, j), max_depth, world);
+                }
+                write_color(out, pixel_samples_scale * pixel_color);
             }
         }
         progress << "\rDone.                 \n";
@@ -33,38 +44,105 @@ class camera {
 
   private:
     int image_height;
+    double pixel_samples_scale;
     point3 center;
     point3 pixel00_loc;
     vec3 pixel_delta_u;
     vec3 pixel_delta_v;
+    vec3 defocus_disk_u;
+    vec3 defocus_disk_v;
 
     void initialize() {
-        if (image_width <= 0 || !std::isfinite(aspect_ratio) || aspect_ratio <= 0) {
-            throw std::invalid_argument("Image width and aspect ratio must be positive and finite");
+        if (image_width <= 0 || samples_per_pixel <= 0 || max_depth < 0 ||
+            !std::isfinite(aspect_ratio) || aspect_ratio <= 0) {
+            throw std::invalid_argument(
+                "Image width and samples per pixel must be positive, max depth nonnegative, "
+                "and aspect ratio positive and finite");
         }
         const auto height = image_width / aspect_ratio;
         if (height > std::numeric_limits<int>::max()) {
             throw std::invalid_argument("Image height exceeds the supported range");
         }
+        if (!std::isfinite(vfov) || vfov <= 0 || vfov >= 180) {
+            throw std::invalid_argument("Vertical field of view must be between 0 and 180 degrees");
+        }
+        if (!std::isfinite(defocus_angle) || defocus_angle < 0 || defocus_angle >= 180 ||
+            !std::isfinite(focus_dist) || focus_dist <= 0) {
+            throw std::invalid_argument("Defocus angle must be in [0, 180) and focus distance positive");
+        }
+        for (int i = 0; i < 3; ++i) {
+            if (!std::isfinite(lookfrom[i]) || !std::isfinite(lookat[i]) ||
+                !std::isfinite(vup[i])) {
+                throw std::invalid_argument("Camera position and orientation must be finite");
+            }
+        }
+        const auto view = lookfrom - lookat;
+        const auto view_length = view.length();
+        const auto up_length = vup.length();
+        if (!std::isfinite(view_length) || view_length <= 0 ||
+            !std::isfinite(up_length) || up_length <= 0) {
+            throw std::invalid_argument("Camera view and up vectors must be nonzero and finite");
+        }
+        const auto w = view / view_length;
+        const auto right = cross(vup / up_length, w);
+        const auto right_length = right.length();
+        if (!std::isfinite(right_length) || right_length < 1e-8) {
+            throw std::invalid_argument("Camera up vector must not be parallel to view direction");
+        }
+        const auto u = right / right_length;
+        const auto v = cross(w, u);
         image_height = height < 1 ? 1 : int(height);
+        pixel_samples_scale = 1.0 / samples_per_pixel;
 
-        const auto focal_length = 1.0;
-        const auto viewport_height = 2.0;
+        const auto viewport_height = 2 * std::tan(degrees_to_radians(vfov) / 2) * focus_dist;
         const auto viewport_width = viewport_height * (double(image_width) / image_height);
-        center = point3(0, 0, 0);
-        const vec3 viewport_u(viewport_width, 0, 0);
-        const vec3 viewport_v(0, -viewport_height, 0);
+        const auto defocus_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
+        if (!std::isfinite(viewport_width) || !std::isfinite(viewport_height) ||
+            !std::isfinite(defocus_radius)) {
+            throw std::invalid_argument("Camera viewport dimensions must be finite");
+        }
+        center = lookfrom;
+        const vec3 viewport_u = viewport_width * u;
+        const vec3 viewport_v = -viewport_height * v;
         pixel_delta_u = viewport_u / image_width;
         pixel_delta_v = viewport_v / image_height;
-        const auto upper_left = center - vec3(0, 0, focal_length)
+        const auto upper_left = center - focus_dist * w
                               - viewport_u / 2 - viewport_v / 2;
         pixel00_loc = upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+        defocus_disk_u = defocus_radius * u;
+        defocus_disk_v = defocus_radius * v;
     }
 
-    color ray_color(const ray& r, const hittable& world) const {
+    vec3 sample_square() const {
+        return vec3(random_double() - 0.5, random_double() - 0.5, 0);
+    }
+
+    ray get_ray(int i, int j) const {
+        const auto offset = sample_square();
+        const auto pixel_sample = pixel00_loc
+                                + ((i + offset.x()) * pixel_delta_u)
+                                + ((j + offset.y()) * pixel_delta_v);
+        const auto p = defocus_angle == 0 ? vec3(0, 0, 0) : random_in_unit_disk();
+        const auto origin = center + p.x() * defocus_disk_u + p.y() * defocus_disk_v;
+        return ray(origin, pixel_sample - origin, random_double());
+    }
+
+    color ray_color(const ray& r, int depth, const hittable& world) const {
+        if (depth <= 0) {
+            return color(0, 0, 0);
+        }
+
         hit_record record;
-        if (world.hit(r, interval(0.0, infinity), record)) {
-            return 0.5 * (record.normal + color(1, 1, 1));
+        if (world.hit(r, interval(0.001, infinity), record)) {
+            if (!record.mat) {
+                throw std::logic_error("Hit record has no material");
+            }
+            ray scattered;
+            color attenuation;
+            if (record.mat->scatter(r, record, attenuation, scattered)) {
+                return attenuation * ray_color(scattered, depth - 1, world);
+            }
+            return color(0, 0, 0);
         }
 
         const auto direction = unit_vector(r.direction());

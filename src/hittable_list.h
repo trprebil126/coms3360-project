@@ -32,6 +32,18 @@ class hittable_list : public hittable {
         return hit_anything;
     }
 
+    aabb bounding_box() const override {
+        aabb bounds;
+        for (const auto& object : objects) {
+            bounds = aabb(bounds, object->bounding_box());
+        }
+        return bounds;
+    }
+
+    const std::vector<std::shared_ptr<hittable>>& get_objects() const {
+        return objects;
+    }
+
   private:
     std::vector<std::shared_ptr<hittable>> objects;
 };

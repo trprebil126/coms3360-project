@@ -1,6 +1,8 @@
 #ifndef VEC3_H
 #define VEC3_H
 
+#include "rtweekend.h"
+
 #include <cmath>
 #include <iostream>
 
@@ -93,6 +95,41 @@ inline vec3 cross(const vec3& u, const vec3& v) {
 
 inline vec3 unit_vector(const vec3& v) {
     return v / v.length();
+}
+
+inline vec3 reflect(const vec3& v, const vec3& normal) {
+    return v - 2 * dot(v, normal) * normal;
+}
+
+inline vec3 refract(const vec3& direction, const vec3& normal, double ratio) {
+    const auto cos_theta = std::fmin(dot(-direction, normal), 1.0);
+    const vec3 perpendicular = ratio * (direction + cos_theta * normal);
+    const vec3 parallel = -std::sqrt(std::fabs(1.0 - perpendicular.length_squared())) * normal;
+    return perpendicular + parallel;
+}
+
+inline vec3 random_unit_vector() {
+    while (true) {
+        const vec3 p(random_double(-1, 1), random_double(-1, 1), random_double(-1, 1));
+        const auto length_squared = p.length_squared();
+        if (length_squared >= 1e-160 && length_squared <= 1) {
+            return p / std::sqrt(length_squared);
+        }
+    }
+}
+
+inline vec3 random_on_hemisphere(const vec3& normal) {
+    const auto direction = random_unit_vector();
+    return dot(direction, normal) > 0.0 ? direction : -direction;
+}
+
+inline vec3 random_in_unit_disk() {
+    while (true) {
+        const vec3 p(random_double(-1, 1), random_double(-1, 1), 0);
+        if (p.length_squared() < 1) {
+            return p;
+        }
+    }
 }
 
 #endif

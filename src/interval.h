@@ -23,6 +23,12 @@ class interval {
         return min < value && value < max;
     }
 
+    double clamp(double value) const {
+        if (value < min) return min;
+        if (value > max) return max;
+        return value;
+    }
+
     static const interval empty;
     static const interval universe;
 };
