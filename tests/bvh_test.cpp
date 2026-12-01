@@ -70,6 +70,8 @@ int main() {
                 assert(linear_hit == tree_hit);
                 if (linear_hit) {
                     assert(std::abs(linear_record.t - tree_record.t) < 1e-12);
+                    assert(std::abs(linear_record.u - tree_record.u) < 1e-12);
+                    assert(std::abs(linear_record.v - tree_record.v) < 1e-12);
                     assert((linear_record.normal - tree_record.normal).length() < 1e-12);
                     assert(linear_record.front_face == tree_record.front_face);
                     assert(linear_record.mat == tree_record.mat);

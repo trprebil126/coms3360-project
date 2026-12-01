@@ -13,7 +13,7 @@ class bvh_node : public hittable {
     explicit bvh_node(const hittable_list& list) {
         auto objects = list.get_objects();
         if (objects.empty()) {
-            throw std::invalid_argument("Cannot build a BVH from an empty list");
+            throw std::invalid_argument("Can't build a BVH from an empty list");
         }
         build(objects, 0, objects.size());
     }

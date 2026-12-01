@@ -1,3 +1,4 @@
+#include "scatter_helper.h"
 #include "../src/material.h"
 
 #include <cassert>
@@ -13,7 +14,7 @@ int main() {
     ray scattered;
     color attenuation;
     for (int i = 0; i < 1000; ++i) {
-        assert(diffuse.scatter(ray(point3(0, 0, 0), vec3(0, -1, 0), 0.37),
+        assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0), 0.37),
                                record, attenuation, scattered));
         assert(scattered.time() == 0.37);
         assert(attenuation.x() == 0.2 && attenuation.y() == 0.4 && attenuation.z() == 0.6);
@@ -24,7 +25,7 @@ int main() {
     }
 
     metal mirror(color(0.8, 0.6, 0.2));
-    assert(mirror.scatter(ray(point3(0, 0, 0), vec3(1, -2, 0), 0.37),
+    assert(sample_scatter(mirror, ray(point3(0, 0, 0), vec3(1, -2, 0), 0.37),
                           record, attenuation, scattered));
     assert(scattered.time() == 0.37);
     assert(std::abs(scattered.direction().x() - 1 / std::sqrt(5.0)) < 1e-12);
@@ -33,20 +34,20 @@ int main() {
     assert(scattered.origin().x() == 1 && scattered.origin().y() == 2 &&
            scattered.origin().z() == 3);
     assert(attenuation.x() == 0.8 && attenuation.y() == 0.6 && attenuation.z() == 0.2);
-    assert(!mirror.scatter(ray(point3(0, 0, 0), vec3(1, 1, 0)),
+    assert(!sample_scatter(mirror, ray(point3(0, 0, 0), vec3(1, 1, 0)),
                            record, attenuation, scattered));
 
     metal fuzzy(color(0.8, 0.6, 0.2), 0.3);
     const vec3 reflected(0, 1, 0);
     for (int i = 0; i < 1000; ++i) {
-        assert(fuzzy.scatter(ray(point3(0, 0, 0), vec3(0, -5, 0)),
+        assert(sample_scatter(fuzzy, ray(point3(0, 0, 0), vec3(0, -5, 0)),
                              record, attenuation, scattered));
         assert(std::abs((scattered.direction() - reflected).length() - 0.3) < 1e-12);
     }
 
     metal capped(color(1, 1, 1), 2.0);
     for (int i = 0; i < 1000; ++i) {
-        capped.scatter(ray(point3(0, 0, 0), vec3(0, -1, 0)),
+        sample_scatter(capped, ray(point3(0, 0, 0), vec3(0, -1, 0)),
                        record, attenuation, scattered);
         assert(std::abs((scattered.direction() - reflected).length() - 1.0) < 1e-12);
     }
@@ -74,7 +75,7 @@ int main() {
     int refracted_count = 0;
     const auto reflected_incident = reflect(incident, record.normal);
     for (int i = 0; i < 10000; ++i) {
-        assert(glass.scatter(ray(point3(0, 0, 0), incident, 0.37), record, attenuation, scattered));
+        assert(sample_scatter(glass, ray(point3(0, 0, 0), incident, 0.37), record, attenuation, scattered));
         assert(scattered.time() == 0.37);
         if (scattered.direction().y() > 0) {
             ++reflected_count;
@@ -94,14 +95,14 @@ int main() {
     const vec3 grazing(std::sqrt(1.0 - 0.1 * 0.1), -0.1, 0);
     int grazing_reflections = 0;
     for (int i = 0; i < 10000; ++i) {
-        assert(glass.scatter(ray(point3(0, 0, 0), grazing), record, attenuation, scattered));
+        assert(sample_scatter(glass, ray(point3(0, 0, 0), grazing), record, attenuation, scattered));
         if (scattered.direction().y() > 0) ++grazing_reflections;
     }
     assert(grazing_reflections > 5800 && grazing_reflections < 6300);
 
     record.front_face = false;
     const vec3 inside_direction(0.9, -std::sqrt(0.19), 0);
-    assert(glass.scatter(ray(point3(0, 0, 0), inside_direction),
+    assert(sample_scatter(glass, ray(point3(0, 0, 0), inside_direction),
                          record, attenuation, scattered));
     const auto expected_reflection = reflect(inside_direction, record.normal);
     assert((scattered.direction() - expected_reflection).length() < 1e-12);
