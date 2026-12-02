@@ -15,6 +15,33 @@ struct quadric_coefficients {
     double a, b, c, d, e, f, g, h, i, j;
 };
 
+inline quadric_coefficients ellipsoid_coefficients(const vec3& radii) {
+    std::array<double, 3> inverse_squares;
+    for (int axis = 0; axis < 3; ++axis) {
+        const auto radius = radii[axis];
+        if (!(radius > 0) || !std::isfinite(radius)) {
+            throw std::invalid_argument("Ellipsoid radii must be positive and finite");
+        }
+        inverse_squares[axis] = 1.0 / radius / radius;
+        if (!(inverse_squares[axis] > 0) || !std::isfinite(inverse_squares[axis])) {
+            throw std::invalid_argument("Ellipsoid radii must have finite inverse squares");
+        }
+    }
+    return {inverse_squares[0], inverse_squares[1], inverse_squares[2], 0, 0, 0, 0, 0, 0, -1};
+}
+
+inline quadric_coefficients cylinder_coefficients(double radius) {
+    const auto squared = radius * radius;
+    if (!(radius > 0) || !std::isfinite(squared) || squared == 0) {
+        throw std::invalid_argument("Cylinder radius must be positive with a finite square");
+    }
+    return {1, 0, 1, 0, 0, 0, 0, 0, 0, -squared};
+}
+
+inline quadric_coefficients paraboloid_coefficients() {
+    return {1, 0, 1, 0, 0, 0, 0, -1, 0, 0};
+}
+
 class quadric : public hittable {
   public:
     quadric(const quadric_coefficients& coefficients, const point3& minimum,

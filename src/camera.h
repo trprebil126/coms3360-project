@@ -5,19 +5,14 @@
 #include "cube_map.h"
 #include "hittable.h"
 #include "material.h"
+#include "parallel_render.h"
 #include "rtweekend.h"
 
-#include <algorithm>
-#include <atomic>
 #include <cmath>
-#include <exception>
 #include <iostream>
 #include <limits>
-#include <mutex>
 #include <optional>
 #include <stdexcept>
-#include <thread>
-#include <vector>
 
 class camera {
   public:
@@ -89,50 +84,8 @@ class camera {
 
     void render_parallel(const hittable& world, const hittable* lights,
                          std::ostream& out, std::ostream& progress) const {
-        const auto width = static_cast<std::size_t>(image_width);
-        const auto height = static_cast<std::size_t>(image_height);
-        if (width > std::vector<color>().max_size() / height) {
-            throw std::length_error("Image is too large to buffer");
-        }
-        std::vector<color> pixels(width * height);
-        std::atomic<std::size_t> next_row(0);
-        std::atomic<bool> failed(false);
-        std::mutex mutex;
-        std::exception_ptr error;
-        int completed = 0;
-        std::vector<std::thread> workers;
-        const auto count = std::min(thread_count, image_height);
-        workers.reserve(count);
-        auto render_rows = [&]() {
-            try {
-                while (!failed) {
-                    const auto row = next_row.fetch_add(1);
-                    if (row >= height) break;
-                    for (int i = 0; i < image_width; ++i) {
-                        pixels[row * width + static_cast<std::size_t>(i)] =
-                            render_pixel(i, static_cast<int>(row), world, lights);
-                    }
-                    std::lock_guard<std::mutex> lock(mutex);
-                    ++completed;
-                    progress << "\rScanlines remaining: " << (image_height - completed)
-                             << ' ' << std::flush;
-                }
-            } catch (...) {
-                failed = true;
-                std::lock_guard<std::mutex> lock(mutex);
-                if (!error) error = std::current_exception();
-            }
-        };
-        try {
-            for (int i = 0; i < count; ++i) workers.emplace_back(render_rows);
-        } catch (...) {
-            failed = true;
-            for (auto& worker : workers) worker.join();
-            throw;
-        }
-        for (auto& worker : workers) worker.join();
-        if (error) std::rethrow_exception(error);
-
+        const auto pixels = render_rows_parallel(image_width, image_height, thread_count, progress,
+            [&](int i, int j) { return render_pixel(i, j, world, lights); });
         out << "P3\n" << image_width << ' ' << image_height << "\n255\n";
         for (const auto& pixel : pixels) write_color(out, pixel, progress);
     }

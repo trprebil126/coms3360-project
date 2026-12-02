@@ -14,8 +14,13 @@ int main() {
     auto ellipsoid = std::make_shared<quadric>(
         quadric_coefficients{1, 0.25, 1, 0, 0, 0, 0, 0, 0, -1},
         point3(-1, -2, -1), point3(1, 2, 1), mat);
+    const quadric ellipsoid_from_radii(ellipsoid_coefficients(vec3(1, 2, 1)),
+                                       point3(-1, -2, -1), point3(1, 2, 1), mat);
     hit_record hit;
+    hit_record helper_hit;
     assert(ellipsoid->hit(ray(point3(0, 0, 3), vec3(0, 0, -1)), forward, hit));
+    assert(ellipsoid_from_radii.hit(ray(point3(0, 0, 3), vec3(0, 0, -1)), forward, helper_hit));
+    assert(helper_hit.t == hit.t && (helper_hit.normal - hit.normal).length_squared() == 0);
     assert(hit.t == 2 && hit.front_face && hit.mat == mat);
     assert((hit.normal - vec3(0, 0, 1)).length() < 1e-12);
     assert(hit.u == 0 && hit.v == 0);
@@ -29,6 +34,9 @@ int main() {
 
     quadric cylinder(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, 0, 0, -1},
                      point3(-1, 0, -1), point3(1, 2, 1), mat);
+    quadric wide_cylinder(cylinder_coefficients(2), point3(-2, 0, -2), point3(2, 2, 2), mat);
+    assert(wide_cylinder.hit(ray(point3(0, 1, 3), vec3(0, 0, -1)), forward, hit));
+    assert(hit.t == 1 && hit.normal.z() == 1);
     assert(cylinder.hit(ray(point3(0, 1, 3), vec3(0, 0, -1)), forward, hit));
     assert(hit.t == 2 && hit.normal.z() == 1);
     assert(!cylinder.hit(ray(point3(0, 3, 3), vec3(0, 0, -1)), forward, hit));
@@ -39,7 +47,10 @@ int main() {
 
     quadric paraboloid(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, -1, 0, 0},
                        point3(-2, 0, -2), point3(2, 4, 2), mat);
+    quadric helper_paraboloid(paraboloid_coefficients(), point3(-2, 0, -2), point3(2, 4, 2), mat);
     assert(paraboloid.hit(ray(point3(1, 0, 0), vec3(0, 1, 0)), forward, hit));
+    assert(helper_paraboloid.hit(ray(point3(1, 0, 0), vec3(0, 1, 0)), forward, helper_hit));
+    assert(helper_hit.t == hit.t && (helper_hit.normal - hit.normal).length_squared() == 0);
     assert(hit.t == 1 && (hit.normal - unit_vector(vec3(2, -1, 0))).length() < 1e-12);
     assert(paraboloid.hit(ray(point3(0, 2, 0), vec3(0, -1, 0)), forward, hit));
     assert(hit.t == 2 && hit.normal.y() == 1);
@@ -69,6 +80,18 @@ int main() {
     }
 
     bool rejected = false;
+    for (double radius : {0.0, -1.0, infinity, std::numeric_limits<double>::quiet_NaN(),
+                          std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max()}) {
+        rejected = false;
+        try { ellipsoid_coefficients(vec3(1, radius, 1)); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        assert(rejected);
+        rejected = false;
+        try { cylinder_coefficients(radius); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        assert(rejected);
+    }
+    rejected = false;
     try { quadric bad({0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, point3(-1, -1, -1), point3(1, 1, 1), mat); }
     catch (const std::invalid_argument&) { rejected = true; }
     assert(rejected);

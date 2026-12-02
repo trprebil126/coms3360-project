@@ -14,6 +14,7 @@ The stb_image implementation is compiled in `src/main.cpp`; other programs that
 load images must define `STB_IMAGE_IMPLEMENTATION` in exactly one source file
 before including `texture.h`.
 
+Scene definitions are in `src/scenes.h`; choose which to render in `src/main.cpp`.
 The camera renders with one thread by default. Set `cam.thread_count` to a
 positive number to render rows in parallel; the cube-map and Cornell scenes use
 four threads. Threads share the scene, so custom objects and materials must be
@@ -29,7 +30,11 @@ scene based on the class example is available with `textured_triangles()`
 `quadric_scene()` demonstrates an ellipsoid, cylinder, and paraboloid. Call it
 from `main()` to try it. A `quadric` takes the ten coefficients of
 `ax^2 + by^2 + cz^2 + dxy + exz + fyz + gx + hy + iz + j = 0`, a finite
-bounding box, and a material. The box clips the surface and supports BVH
+bounding box, and a material. The scene uses `ellipsoid_coefficients`,
+`cylinder_coefficients`, and `paraboloid_coefficients` as convenient ways
+to create common equations. Ellipsoids are centered at the origin, cylinders
+extend along Y, and the paraboloid uses `x^2 + z^2 = y`. The box clips the
+surface and supports BVH
 acceleration; clipping does not add end caps. Surface normals follow the
 equation's gradient, and points with a zero gradient have no defined normal.
 Quadrics currently use UV coordinates `(0, 0)` and cannot be sampled as lights.
@@ -72,7 +77,7 @@ as `false`.
 Sphere PDF sampling supports stationary spheres, including origins inside them;
 moving spheres cannot be sampled with this time-independent interface.
 Other book scenes remain available in
-`src/main.cpp`. To use a comparison, call `cornell_box_baseline` from `main()`
+`src/scenes.h`. To use a comparison, call `cornell_box_baseline` from `main()`
 with a fresh set of options. All options default to `false`; for
 example, the stratified cosine comparison is:
 
