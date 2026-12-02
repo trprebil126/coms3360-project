@@ -8,8 +8,7 @@
 #include <stdexcept>
 
 class counted_sphere : public hittable {
-  public:
-    counted_sphere(const point3& center, int& count, const std::shared_ptr<material>& mat)
+  public: counted_sphere(const point3& center, int& count, const std::shared_ptr<material>& mat)
         : object(center, 0.4, mat), count(count) {}
 
     bool hit(const ray& r, interval ray_t, hit_record& record) const override {
@@ -19,8 +18,7 @@ class counted_sphere : public hittable {
 
     aabb bounding_box() const override { return object.bounding_box(); }
 
-  private:
-    sphere object;
+  private: sphere object;
     int& count;
 };
 

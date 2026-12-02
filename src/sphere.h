@@ -10,12 +10,10 @@
 #include <utility>
 
 class sphere : public hittable {
-  public:
-    sphere(const point3& center, double radius, std::shared_ptr<material> mat)
+  public: sphere(const point3& center, double radius, std::shared_ptr<material> mat)
         : sphere(center, center, radius, std::move(mat)) {}
 
-    sphere(const point3& center1, const point3& center2, double radius,
-           std::shared_ptr<material> mat)
+    sphere(const point3& center1, const point3& center2, double radius, std::shared_ptr<material> mat)
         : center(center1, center2 - center1), radius(radius), mat(std::move(mat)) {
         if (!(radius > 0) || !std::isfinite(radius)) {
             throw std::invalid_argument("Sphere radius must be positive and finite");
@@ -62,8 +60,7 @@ class sphere : public hittable {
         const vec3 extent(radius, radius, radius);
         const auto start = center.at(0);
         const auto end = center.at(1);
-        return aabb(aabb(start - extent, start + extent),
-                    aabb(end - extent, end + extent));
+        return aabb(aabb(start - extent, start + extent), aabb(end - extent, end + extent));
     }
 
     double pdf_value(const point3& origin, const vec3& direction) const override {
@@ -85,8 +82,7 @@ class sphere : public hittable {
         return uvw.transform(random_to_sphere(one_minus_cos_theta_max(distance)));
     }
 
-  private:
-    double sampling_distance(const point3& origin) const {
+  private: double sampling_distance(const point3& origin) const {
         const auto motion = center.direction();
         if (motion.x() != 0 || motion.y() != 0 || motion.z() != 0) {
             throw std::logic_error("Can't sample a moving sphere");

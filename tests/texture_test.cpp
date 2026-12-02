@@ -9,8 +9,7 @@
 #include <stdexcept>
 
 class coordinate_texture : public texture {
-  public:
-    color value(double u, double v, const point3& point) const override {
+  public: color value(double u, double v, const point3& point) const override {
         return color(u, v, point.z());
     }
 };
@@ -36,8 +35,7 @@ int main() {
     assert(std::abs(bottom_right.z() - expected('L')) < 1e-6);
     const image_texture earth("assets/earthmap.jpg");
     const auto earth_color = earth.value(0.5, 0.5, point3(0, 0, 0));
-    assert(std::isfinite(earth_color.x()) && std::isfinite(earth_color.y()) &&
-           std::isfinite(earth_color.z()));
+    assert(std::isfinite(earth_color.x()) && std::isfinite(earth_color.y()) && std::isfinite(earth_color.z()));
     bool image_rejected = false;
     try {
         image_texture missing("tests/nonexistent-image-file.png");
@@ -72,13 +70,11 @@ int main() {
     record.v = 0.75;
     ray scattered;
     color attenuation;
-    assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0), 0.4),
-                           record, attenuation, scattered));
+    assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0), 0.4), record, attenuation, scattered));
     assert((attenuation - color(0.25, 0.75, 0.4)).length_squared() == 0);
     assert(scattered.time() == 0.4);
     record.point = point3(1.1, 0.1, 0.4);
-    assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0)),
-                           record, attenuation, scattered));
+    assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0)), record, attenuation, scattered));
     assert((attenuation - white).length_squared() == 0);
 
     auto uv_material = std::make_shared<lambertian>(coordinate);

@@ -10,11 +10,9 @@
 #include <utility>
 
 class triangle : public hittable {
-  public:
-    using uv = std::array<double, 2>;
+  public: using uv = std::array<double, 2>;
 
-    triangle(const point3& a, const point3& b, const point3& c,
-             std::shared_ptr<material> mat)
+    triangle(const point3& a, const point3& b, const point3& c, std::shared_ptr<material> mat)
         : triangle(a, b, c, uv{0, 0}, uv{1, 0}, uv{0, 1}, std::move(mat)) {}
 
     triangle(const point3& a, const point3& b, const point3& c,
@@ -71,8 +69,7 @@ class triangle : public hittable {
 
     aabb bounding_box() const override { return bbox; }
 
-  private:
-    point3 a;
+  private: point3 a;
     vec3 edge_b, edge_c;
     uv ta, tb, tc;
     std::shared_ptr<material> mat;

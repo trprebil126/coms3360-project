@@ -19,8 +19,7 @@ int main() {
 
     for (int i = 0; i < 1000; ++i) {
         const auto direction = random_unit_vector();
-        assert(std::isfinite(direction.x()) && std::isfinite(direction.y()) &&
-               std::isfinite(direction.z()));
+        assert(std::isfinite(direction.x()) && std::isfinite(direction.y()) && std::isfinite(direction.z()));
         assert(std::abs(direction.length() - 1.0) < 1e-12);
 
         const auto hemisphere_direction = random_on_hemisphere(vec3(0, 1, 0));

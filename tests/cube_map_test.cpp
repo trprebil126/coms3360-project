@@ -11,8 +11,7 @@
 #include <string>
 
 class mirror_world : public hittable {
-  public:
-    mutable int calls = 0;
+  public: mutable int calls = 0;
     mutable vec3 reflected;
 
     bool hit(const ray& r, interval, hit_record& record) const override {
@@ -43,10 +42,8 @@ int main() {
         const image_texture image(files[face]);
         for (int horizontal : {-1, 1}) {
             for (int vertical : {-1, 1}) {
-                const auto direction = axes[face] + 0.5 * horizontal * right[face]
-                                                   + 0.5 * vertical * up[face];
-                const auto expected = image.value(horizontal < 0 ? 0.25 : 0.75,
-                                                  vertical < 0 ? 0.25 : 0.75, point3());
+                const auto direction = axes[face] + 0.5 * horizontal * right[face] + 0.5 * vertical * up[face];
+                const auto expected = image.value(horizontal < 0 ? 0.25 : 0.75, vertical < 0 ? 0.25 : 0.75, point3());
                 assert((skybox->value(direction) - expected).length_squared() == 0);
                 assert((skybox->value(10 * direction) - expected).length_squared() == 0);
             }
@@ -54,11 +51,9 @@ int main() {
         const auto center = image.value(0.5, 0.5, point3());
         assert((skybox->value(axes[face]) - center).length_squared() == 0);
     }
-    assert((skybox->value(vec3(1, 1, 0)) -
-            image_texture(files[0]).value(0.5, 1, point3())).length_squared() == 0);
+    assert((skybox->value(vec3(1, 1, 0)) - image_texture(files[0]).value(0.5, 1, point3())).length_squared() == 0);
 
-    for (const auto& direction : {vec3(0, 0, 0),
-                                   vec3(std::numeric_limits<double>::infinity(), 0, 0),
+    for (const auto& direction : {vec3(0, 0, 0), vec3(std::numeric_limits<double>::infinity(), 0, 0),
                                    vec3(0, std::numeric_limits<double>::quiet_NaN(), 0)}) {
         bool rejected = false;
         try { skybox->value(direction); }

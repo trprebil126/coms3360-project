@@ -6,8 +6,7 @@
 #include <vector>
 
 class recording_world : public hittable {
-  public:
-    mutable std::vector<ray> rays;
+  public: mutable std::vector<ray> rays;
 
     bool hit(const ray& r, interval, hit_record&) const override {
         rays.push_back(r);

@@ -10,8 +10,7 @@
 #include <vector>
 
 class hittable_list : public hittable {
-  public:
-    void add(std::shared_ptr<hittable> object) {
+  public: void add(std::shared_ptr<hittable> object) {
         if (!object) {
             throw std::invalid_argument("Can't add a null object");
         }
@@ -53,8 +52,7 @@ class hittable_list : public hittable {
 
     vec3 random(const point3& origin) const override {
         if (objects.empty()) throw std::logic_error("Can't sample an empty list");
-        const auto index = std::min(static_cast<std::size_t>(random_double() * objects.size()),
-                                    objects.size() - 1);
+        const auto index = std::min(static_cast<std::size_t>(random_double() * objects.size()), objects.size() - 1);
         return objects[index]->random(origin);
     }
 
@@ -62,8 +60,7 @@ class hittable_list : public hittable {
         return objects;
     }
 
-  private:
-    std::vector<std::shared_ptr<hittable>> objects;
+  private: std::vector<std::shared_ptr<hittable>> objects;
 };
 
 #endif

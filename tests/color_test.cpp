@@ -19,8 +19,7 @@ int main() {
     assert(clamped.str() == "0 255 64\n");
 
     const auto nan = std::numeric_limits<double>::quiet_NaN();
-    for (const auto input : {color(nan, 0.25, 1), color(0.25, nan, 1),
-                             color(0.25, 1, nan), color(nan, nan, nan)}) {
+    for (const auto input : {color(nan, 0.25, 1), color(0.25, nan, 1), color(0.25, 1, nan), color(nan, nan, nan)}) {
         std::ostringstream stream, warnings;
         write_color(stream, input, warnings);
         assert(!warnings.str().empty());
@@ -42,8 +41,7 @@ int main() {
     catch (const std::invalid_argument&) { gamma_rejected = true; }
     assert(gamma_rejected);
 
-    for (double invalid : {std::numeric_limits<double>::infinity(),
-                           -std::numeric_limits<double>::infinity()}) {
+    for (double invalid : {std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()}) {
         bool rejected = false;
         try {
             std::ostringstream stream;

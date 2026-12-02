@@ -15,6 +15,7 @@ load images must define `STB_IMAGE_IMPLEMENTATION` in exactly one source file
 before including `texture.h`.
 
 Scene definitions are in `src/scenes.h`; choose which to render in `src/main.cpp`.
+Object transforms (`translate` and `rotate_y`) are defined in `src/transform.h`.
 The camera renders with one thread by default. Set `cam.thread_count` to a
 positive number to render rows in parallel; the cube-map and Cornell scenes use
 four threads. Threads share the scene, so custom objects and materials must be

@@ -21,8 +21,7 @@ int main() {
     assert(hit.front_face && hit.normal.z() == 1 && hit.mat == mat);
     assert(std::abs(surface.pdf_value(point3(0, 0, 0), vec3(0, 0, -1)) - 9.0 / 8) < 1e-12);
     assert(std::abs(surface.pdf_value(point3(0, 0, 0), vec3(0, 0, -10)) - 9.0 / 8) < 1e-12);
-    assert(std::abs(surface.pdf_value(point3(0, 0, 0), vec3(0.5, 0, -3))
-                    - 9.25 * std::sqrt(9.25) / 24) < 1e-12);
+    assert(std::abs(surface.pdf_value(point3(0, 0, 0), vec3(0.5, 0, -3)) - 9.25 * std::sqrt(9.25) / 24) < 1e-12);
     assert(surface.pdf_value(point3(0, 0, 0), vec3(0, 0, 1)) == 0);
     assert(surface.pdf_value(point3(0, 0, 0), vec3(1, 0, 0)) == 0);
     hittable_pdf sampling(surface, point3(0, 0, 0));
@@ -85,8 +84,7 @@ int main() {
 
     hittable_list world;
     world.add(std::make_shared<quad>(surface));
-    world.add(std::make_shared<quad>(point3(-1, -2, -5), vec3(2, 0, 0),
-                                     vec3(1, 4, 0), mat));
+    world.add(std::make_shared<quad>(point3(-1, -2, -5), vec3(2, 0, 0), vec3(1, 4, 0), mat));
     const bvh_node tree(world);
     for (int x = -30; x <= 30; ++x) {
         for (int y = -30; y <= 30; ++y) {

@@ -58,8 +58,7 @@ class cube_map {
         return color(pixel[0], pixel[1], pixel[2]);
     }
 
-  private:
-    std::array<rtw_image, 6> faces;
+  private: std::array<rtw_image, 6> faces;
 };
 
 #endif

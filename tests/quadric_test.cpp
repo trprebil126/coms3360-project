@@ -1,6 +1,7 @@
 #include "../src/bvh.h"
 #include "../src/material.h"
 #include "../src/quadric.h"
+#include "../src/transform.h"
 
 #include <cassert>
 #include <cmath>
@@ -11,11 +12,9 @@
 int main() {
     auto mat = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
     const interval forward(0.001, infinity);
-    auto ellipsoid = std::make_shared<quadric>(
-        quadric_coefficients{1, 0.25, 1, 0, 0, 0, 0, 0, 0, -1},
+    auto ellipsoid = std::make_shared<quadric>(quadric_coefficients{1, 0.25, 1, 0, 0, 0, 0, 0, 0, -1},
         point3(-1, -2, -1), point3(1, 2, 1), mat);
-    const quadric ellipsoid_from_radii(ellipsoid_coefficients(vec3(1, 2, 1)),
-                                       point3(-1, -2, -1), point3(1, 2, 1), mat);
+    const quadric ellipsoid_from_radii(ellipsoid_coefficients(vec3(1, 2, 1)), point3(-1, -2, -1), point3(1, 2, 1), mat);
     hit_record hit;
     hit_record helper_hit;
     assert(ellipsoid->hit(ray(point3(0, 0, 3), vec3(0, 0, -1)), forward, hit));
@@ -32,8 +31,7 @@ int main() {
     assert(!ellipsoid->hit(ray(point3(0, 0, 3), vec3(0, 0, -1)), interval(0.001, 1.9), hit));
     assert(!ellipsoid->hit(ray(point3(0, 0, 3), vec3(0, 0, 0)), forward, hit));
 
-    quadric cylinder(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, 0, 0, -1},
-                     point3(-1, 0, -1), point3(1, 2, 1), mat);
+    quadric cylinder(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, 0, 0, -1}, point3(-1, 0, -1), point3(1, 2, 1), mat);
     quadric wide_cylinder(cylinder_coefficients(2), point3(-2, 0, -2), point3(2, 2, 2), mat);
     assert(wide_cylinder.hit(ray(point3(0, 1, 3), vec3(0, 0, -1)), forward, hit));
     assert(hit.t == 1 && hit.normal.z() == 1);
@@ -45,8 +43,7 @@ int main() {
     assert(cylinder.hit(ray(point3(0, -3, 3), vec3(0, 1, -1)), forward, hit));
     assert(hit.t == 4 && !hit.front_face);
 
-    quadric paraboloid(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, -1, 0, 0},
-                       point3(-2, 0, -2), point3(2, 4, 2), mat);
+    quadric paraboloid(quadric_coefficients{1, 0, 1, 0, 0, 0, 0, -1, 0, 0}, point3(-2, 0, -2), point3(2, 4, 2), mat);
     quadric helper_paraboloid(paraboloid_coefficients(), point3(-2, 0, -2), point3(2, 4, 2), mat);
     assert(paraboloid.hit(ray(point3(1, 0, 0), vec3(0, 1, 0)), forward, hit));
     assert(helper_paraboloid.hit(ray(point3(1, 0, 0), vec3(0, 1, 0)), forward, helper_hit));
@@ -54,15 +51,19 @@ int main() {
     assert(hit.t == 1 && (hit.normal - unit_vector(vec3(2, -1, 0))).length() < 1e-12);
     assert(paraboloid.hit(ray(point3(0, 2, 0), vec3(0, -1, 0)), forward, hit));
     assert(hit.t == 2 && hit.normal.y() == 1);
-    quadric cone(quadric_coefficients{1, -1, 1, 0, 0, 0, 0, 0, 0, 0},
-                 point3(-2, -2, -2), point3(2, 2, 2), mat);
+    quadric cone(quadric_coefficients{1, -1, 1, 0, 0, 0, 0, 0, 0, 0}, point3(-2, -2, -2), point3(2, 2, 2), mat);
     assert(!cone.hit(ray(point3(0, 2, 0), vec3(0, -1, 0)), forward, hit));
 
-    quadric mixed(quadric_coefficients{1, 1, 1, 1, 0, 0, 0, 0, 0, -1},
-                  point3(-2, -2, -2), point3(2, 2, 2), mat);
+    quadric mixed(quadric_coefficients{1, 1, 1, 1, 0, 0, 0, 0, 0, -1}, point3(-2, -2, -2), point3(2, 2, 2), mat);
     assert(mixed.hit(ray(point3(0, 0.5, 3), vec3(0, 0, -1)), forward, hit));
     const auto expected = unit_vector(vec3(0.5, 1, 2 * std::sqrt(0.75)));
     assert((hit.normal - expected).length() < 1e-12);
+    quadric all_terms(quadric_coefficients{1, 1, 1, 1, 2, 3, 1, 2, 3, -4}, point3(-3, -3, -3), point3(3, 3, 3), mat);
+    assert(all_terms.hit(ray(point3(0, 0, 0), vec3(1, 1, 1)), forward, hit));
+    const auto t = (std::sqrt(5.0) - 1) / 3;
+    const auto gradient = vec3(5 * t + 1, 6 * t + 2, 7 * t + 3);
+    assert(std::abs(hit.t - t) < 1e-12 && !hit.front_face);
+    assert((hit.normal + unit_vector(gradient)).length() < 1e-12);
 
     const translate moved(ellipsoid, vec3(3, 0, 0));
     assert(moved.hit(ray(point3(3, 0, 3), vec3(0, 0, -1)), forward, hit));

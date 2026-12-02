@@ -16,12 +16,21 @@ inline std::size_t obj_index(const std::string& text, std::size_t count) {
     if (result.ec != std::errc() || result.ptr != text.data() + text.size() || index == 0) {
         throw std::runtime_error("Invalid OBJ index");
     }
-    const auto resolved = index > 0 ? static_cast<long long>(index) - 1
-                                    : static_cast<long long>(count) + index;
+    const auto resolved = index > 0 ? static_cast<long long>(index) - 1 : static_cast<long long>(count) + index;
     if (resolved < 0 || static_cast<unsigned long long>(resolved) >= count) {
         throw std::runtime_error("OBJ index out of range");
     }
     return static_cast<std::size_t>(resolved);
+}
+
+inline void parse_obj_corner(const std::string& corner, bool textured, std::size_t vertex_count, std::size_t uv_count,
+                             std::size_t& position, std::size_t& texcoord) {
+    const auto slash = corner.find('/');
+    if ((slash != std::string::npos) != textured || (textured && corner.find('/', slash + 1) != std::string::npos)) {
+        throw std::runtime_error("Use vertex or vertex/texture indices for every corner");
+    }
+    position = obj_index(corner.substr(0, slash), vertex_count);
+    if (textured) texcoord = obj_index(corner.substr(slash + 1), uv_count);
 }
 
 inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertices,
@@ -35,17 +44,10 @@ inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertic
     std::size_t texcoords[3] = {};
     const bool textured = corners[0].find('/') != std::string::npos;
     for (int i = 0; i < 3; ++i) {
-        const auto slash = corners[i].find('/');
-        if ((slash != std::string::npos) != textured ||
-            (textured && corners[i].find('/', slash + 1) != std::string::npos)) {
-            throw std::runtime_error("Use vertex or vertex/texture indices for every corner");
-        }
-        positions[i] = obj_index(corners[i].substr(0, slash), vertices.size());
-        if (textured) texcoords[i] = obj_index(corners[i].substr(slash + 1), uvs.size());
+        parse_obj_corner(corners[i], textured, vertices.size(), uvs.size(), positions[i], texcoords[i]);
     }
     if (textured) {
-        triangles.add(std::make_shared<triangle>(
-            vertices[positions[0]], vertices[positions[1]], vertices[positions[2]],
+        triangles.add(std::make_shared<triangle>(vertices[positions[0]], vertices[positions[1]], vertices[positions[2]],
             uvs[texcoords[0]], uvs[texcoords[1]], uvs[texcoords[2]], mat));
     } else {
         triangles.add(std::make_shared<triangle>(
@@ -53,8 +55,7 @@ inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertic
     }
 }
 
-inline hittable_list read_obj(std::istream& input, const std::string& name,
-                              const std::shared_ptr<material>& mat) {
+inline hittable_list read_obj(std::istream& input, const std::string& name, const std::shared_ptr<material>& mat) {
     if (!mat) throw std::invalid_argument("Mesh material can't be null");
     std::vector<point3> vertices;
     std::vector<triangle::uv> uvs;
@@ -80,8 +81,7 @@ inline hittable_list read_obj(std::istream& input, const std::string& name,
             } else if (type == "vt") {
                 double u, v;
                 std::string extra;
-                if (!(fields >> u >> v) || (fields >> extra) ||
-                    !std::isfinite(u) || !std::isfinite(v)) {
+                if (!(fields >> u >> v) || (fields >> extra) || !std::isfinite(u) || !std::isfinite(v)) {
                     throw std::runtime_error("Expected two texture coordinates");
                 }
                 uvs.push_back({u, v});
@@ -101,8 +101,7 @@ inline hittable_list read_obj(std::istream& input, const std::string& name,
     return triangles;
 }
 
-inline std::shared_ptr<hittable> load_obj(const std::string& filename,
-                                          const std::shared_ptr<material>& mat) {
+inline std::shared_ptr<hittable> load_obj(const std::string& filename, const std::shared_ptr<material>& mat) {
     std::ifstream input(filename);
     if (!input) throw std::runtime_error("Can't open OBJ file: " + filename);
     return std::make_shared<bvh_node>(read_obj(input, filename, mat));

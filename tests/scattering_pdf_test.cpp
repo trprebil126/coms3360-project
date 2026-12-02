@@ -7,25 +7,20 @@
 #include <sstream>
 
 class coordinate_texture : public texture {
-  public:
-    color value(double u, double v, const point3& p) const override {
+  public: color value(double u, double v, const point3& p) const override {
         return color(u, v, p.z());
     }
 };
 
 class fixed_direction_pdf : public pdf {
-  public:
-    explicit fixed_direction_pdf(double density) : density(density) {}
+  public: explicit fixed_direction_pdf(double density) : density(density) {}
     double value(const vec3&) const override { return density; }
     vec3 generate() const override { return vec3(0, 1, 0); }
-  private:
-    double density;
+  private: double density;
 };
 
 class fixed_pdf_material : public material {
-  public:
-    explicit fixed_pdf_material(double pdf, double sampling = 0.25)
-        : pdf(pdf), sampling(sampling) {}
+  public: explicit fixed_pdf_material(double pdf, double sampling = 0.25) : pdf(pdf), sampling(sampling) {}
     bool scatter(const ray&, const hit_record&, scatter_record& srec) const override {
         srec.attenuation = color(0.25, 0.25, 0.25);
         srec.pdf_ptr = std::make_shared<fixed_direction_pdf>(sampling);
@@ -35,14 +30,12 @@ class fixed_pdf_material : public material {
     double scattering_pdf(const ray&, const hit_record&, const ray&) const override {
         return pdf;
     }
-  private:
-    double pdf;
+  private: double pdf;
     double sampling;
 };
 
 class mixed_scatter_material : public material {
-  public:
-    mutable int pdf_count = 0;
+  public: mutable int pdf_count = 0;
     mutable int specular_count = 0;
     bool scatter(const ray& incoming, const hit_record& rec, scatter_record& srec) const override {
         srec.attenuation = color(0.25, 0.25, 0.25);
@@ -62,13 +55,11 @@ class mixed_scatter_material : public material {
 };
 
 class missing_pdf_material : public material {
-  public:
-    bool scatter(const ray&, const hit_record&, scatter_record&) const override { return true; }
+  public: bool scatter(const ray&, const hit_record&, scatter_record&) const override { return true; }
 };
 
 class one_bounce_world : public hittable {
-  public:
-    explicit one_bounce_world(std::shared_ptr<material> mat) : mat(std::move(mat)) {}
+  public: explicit one_bounce_world(std::shared_ptr<material> mat) : mat(std::move(mat)) {}
     bool hit(const ray&, interval, hit_record& rec) const override {
         if (calls++ % 2 != 0) return false;
         rec.point = point3(0, 0, 0);
@@ -77,8 +68,7 @@ class one_bounce_world : public hittable {
         return true;
     }
     mutable int calls = 0;
-  private:
-    std::shared_ptr<material> mat;
+  private: std::shared_ptr<material> mat;
 };
 
 int main() {
@@ -89,12 +79,10 @@ int main() {
     scatter_record diffuse_scatter;
     assert(diffuse.scatter(incoming, rec, diffuse_scatter));
     assert(!diffuse_scatter.skip_pdf && diffuse_scatter.pdf_ptr);
-    assert(std::abs(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, 2, 0)))
-                    - 1 / pi) < 1e-12);
+    assert(std::abs(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, 2, 0))) - 1 / pi) < 1e-12);
     assert(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(1, 0, 0))) == 0);
     assert(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, -1, 0))) == 0);
-    assert(std::abs(diffuse_scatter.pdf_ptr->value(vec3(0, 1, 0))
-                    - 1 / pi) < 1e-12);
+    assert(std::abs(diffuse_scatter.pdf_ptr->value(vec3(0, 1, 0)) - 1 / pi) < 1e-12);
     bool rejected = false;
     try { diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, 0, 0))); }
     catch (const std::invalid_argument&) { rejected = true; }
@@ -104,8 +92,7 @@ int main() {
     scatter_record uniform_scatter;
     assert(uniform.scatter(incoming, rec, uniform_scatter));
     assert(!uniform_scatter.skip_pdf && uniform_scatter.pdf_ptr);
-    assert(std::abs(uniform_scatter.pdf_ptr->value(vec3(0, 1, 0))
-                    - 1 / (2 * pi)) < 1e-12);
+    assert(std::abs(uniform_scatter.pdf_ptr->value(vec3(0, 1, 0)) - 1 / (2 * pi)) < 1e-12);
     assert(uniform_scatter.pdf_ptr->value(vec3(0, -1, 0)) == 0);
     double cosine_sum = 0;
     color attenuation;

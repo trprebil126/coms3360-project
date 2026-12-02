@@ -8,18 +8,15 @@
 #include <stdexcept>
 
 class fixed_pdf : public pdf {
-  public:
-    fixed_pdf(const vec3& direction, double density) : direction(direction), density(density) {}
+  public: fixed_pdf(const vec3& direction, double density) : direction(direction), density(density) {}
     double value(const vec3&) const override { return density; }
     vec3 generate() const override { return direction; }
-  private:
-    vec3 direction;
+  private: vec3 direction;
     double density;
 };
 
 class fixed_target : public hittable {
-  public:
-    fixed_target(const vec3& direction, double density) : direction(direction), density(density) {}
+  public: fixed_target(const vec3& direction, double density) : direction(direction), density(density) {}
     bool hit(const ray&, interval, hit_record&) const override { return false; }
     double pdf_value(const point3& origin, const vec3& query) const override {
         assert(origin.x() == 4 && query.y() == 2);
@@ -29,8 +26,7 @@ class fixed_target : public hittable {
         assert(origin.x() == 4);
         return direction;
     }
-  private:
-    vec3 direction;
+  private: vec3 direction;
     double density;
 };
 

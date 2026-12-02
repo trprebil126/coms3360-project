@@ -17,8 +17,7 @@ inline double linear_to_gamma(double linear_component) {
     return linear_component > 0 ? std::sqrt(linear_component) : 0;
 }
 
-inline void write_color(std::ostream& out, const color& pixel_color,
-                        std::ostream& warnings = std::clog) {
+inline void write_color(std::ostream& out, const color& pixel_color, std::ostream& warnings = std::clog) {
     auto r = pixel_color.x();
     auto g = pixel_color.y();
     auto b = pixel_color.z();

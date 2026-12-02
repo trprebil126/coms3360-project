@@ -2,6 +2,7 @@
 #include "../src/material.h"
 #include "../src/quad.h"
 #include "../src/sphere.h"
+#include "../src/transform.h"
 
 #include <cassert>
 #include <cmath>
@@ -10,8 +11,7 @@
 #include <stdexcept>
 
 class unbounded : public hittable {
-  public:
-    bool hit(const ray&, interval, hit_record&) const override { return false; }
+  public: bool hit(const ray&, interval, hit_record&) const override { return false; }
 };
 
 int main() {
@@ -36,11 +36,9 @@ int main() {
     assert(!hit.front_face && (hit.normal - vec3(-1, 0, 0)).length() < 1e-12);
 
     auto moving = std::make_shared<sphere>(point3(0, 0, 0), point3(0, 0, 2), 0.5, mat);
-    auto moved = std::make_shared<translate>(std::make_shared<rotate_y>(moving, 90),
-                                             vec3(10, 0, 0));
+    auto moved = std::make_shared<translate>(std::make_shared<rotate_y>(moving, 90), vec3(10, 0, 0));
     for (double time : {0.0, 0.5, 1.0, 1.5}) {
-        assert(moved->hit(ray(point3(10 + 2 * time, 0, 3), vec3(0, 0, -1), time),
-                          forward, hit));
+        assert(moved->hit(ray(point3(10 + 2 * time, 0, 3), vec3(0, 0, -1), time), forward, hit));
         assert(std::abs(hit.t - 2.5) < 1e-12 && hit.front_face);
     }
 

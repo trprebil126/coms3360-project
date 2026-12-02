@@ -11,8 +11,7 @@
 #include <stdexcept>
 
 class position_texture : public texture {
-  public:
-    color value(double u, double v, const point3& p) const override {
+  public: color value(double u, double v, const point3& p) const override {
         return color(u, v, p.z());
     }
 };

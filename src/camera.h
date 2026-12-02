@@ -15,8 +15,7 @@
 #include <stdexcept>
 
 class camera {
-  public:
-    double aspect_ratio = 1.0;
+  public: double aspect_ratio = 1.0;
     int image_width = 100;
     int samples_per_pixel = 10;
     int max_depth = 50;
@@ -33,8 +32,7 @@ class camera {
     bool light_only_sampling = false;
     bool mixture_sampling = false;
 
-    void render(const hittable& world, std::ostream& out = std::cout,
-                std::ostream& progress = std::clog) {
+    void render(const hittable& world, std::ostream& out = std::cout, std::ostream& progress = std::clog) {
         render_world(world, nullptr, out, progress);
     }
 
@@ -43,11 +41,9 @@ class camera {
         render_world(world, &lights, out, progress);
     }
 
-  private:
-    void render_world(const hittable& world, const hittable* lights,
-                      std::ostream& out, std::ostream& progress) {
+  private: void render_world(const hittable& world, const hittable* lights, std::ostream& out, std::ostream& progress) {
         if (mixture_sampling && (!lights || light_only_sampling)) {
-            throw std::invalid_argument("Mixture sampling needs a light and no light-only mode");
+            throw std::invalid_argument("Mixture sampling needs light and no light-only mode");
         }
         initialize();
 
@@ -102,11 +98,16 @@ class camera {
     vec3 defocus_disk_v;
 
     void initialize() {
+        const auto height = validate_settings();
+        initialize_sampling(height);
+        initialize_viewport();
+    }
+
+    double validate_settings() const {
         if (thread_count <= 0) throw std::invalid_argument("Thread count must be positive");
         if (image_width <= 0 || samples_per_pixel <= 0 || max_depth < 0 ||
             !std::isfinite(aspect_ratio) || aspect_ratio <= 0) {
-            throw std::invalid_argument(
-                "Width and samples must be positive, depth can't be negative, "
+            throw std::invalid_argument("Width and samples must be positive, depth can't be negative, "
                 "and aspect ratio must be positive and finite");
         }
         const auto height = image_width / aspect_ratio;
@@ -121,19 +122,28 @@ class camera {
             throw std::invalid_argument("Defocus angle must be at least 0 and less than 180; focus distance must be positive and finite");
         }
         for (int i = 0; i < 3; ++i) {
-            if (!std::isfinite(lookfrom[i]) || !std::isfinite(lookat[i]) ||
-                !std::isfinite(vup[i])) {
+            if (!std::isfinite(lookfrom[i]) || !std::isfinite(lookat[i]) || !std::isfinite(vup[i])) {
                 throw std::invalid_argument("Camera position and orientation must be finite");
             }
             if (background && (!std::isfinite((*background)[i]) || (*background)[i] < 0)) {
                 throw std::invalid_argument("Background color must be nonnegative and finite");
             }
         }
+        return height;
+    }
+
+    void initialize_sampling(double height) {
+        image_height = height < 1 ? 1 : int(height);
+        sqrt_spp = int(std::sqrt(samples_per_pixel));
+        recip_sqrt_spp = 1.0 / sqrt_spp;
+        pixel_samples_scale = stratified_sampling ? 1.0 / (sqrt_spp * sqrt_spp) : 1.0 / samples_per_pixel;
+    }
+
+    void initialize_viewport() {
         const auto view = lookfrom - lookat;
         const auto view_length = view.length();
         const auto up_length = vup.length();
-        if (!std::isfinite(view_length) || view_length <= 0 ||
-            !std::isfinite(up_length) || up_length <= 0) {
+        if (!std::isfinite(view_length) || view_length <= 0 || !std::isfinite(up_length) || up_length <= 0) {
             throw std::invalid_argument("Camera view and up vectors must be nonzero and finite");
         }
         const auto w = view / view_length;
@@ -144,18 +154,10 @@ class camera {
         }
         const auto u = right / right_length;
         const auto v = cross(w, u);
-        image_height = height < 1 ? 1 : int(height);
-        sqrt_spp = int(std::sqrt(samples_per_pixel));
-        recip_sqrt_spp = 1.0 / sqrt_spp;
-        pixel_samples_scale = stratified_sampling
-                            ? 1.0 / (sqrt_spp * sqrt_spp)
-                            : 1.0 / samples_per_pixel;
-
         const auto viewport_height = 2 * std::tan(degrees_to_radians(vfov) / 2) * focus_dist;
         const auto viewport_width = viewport_height * (double(image_width) / image_height);
         const auto defocus_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
-        if (!std::isfinite(viewport_width) || !std::isfinite(viewport_height) ||
-            !std::isfinite(defocus_radius)) {
+        if (!std::isfinite(viewport_width) || !std::isfinite(viewport_height) || !std::isfinite(defocus_radius)) {
             throw std::invalid_argument("Camera viewport size must be finite");
         }
         center = lookfrom;
@@ -163,8 +165,7 @@ class camera {
         const vec3 viewport_v = -viewport_height * v;
         pixel_delta_u = viewport_u / image_width;
         pixel_delta_v = viewport_v / image_height;
-        const auto upper_left = center - focus_dist * w
-                              - viewport_u / 2 - viewport_v / 2;
+        const auto upper_left = center - focus_dist * w - viewport_u / 2 - viewport_v / 2;
         pixel00_loc = upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
         defocus_disk_u = defocus_radius * u;
         defocus_disk_v = defocus_radius * v;
@@ -181,9 +182,7 @@ class camera {
     }
 
     ray get_ray(int i, int j, const vec3& offset) const {
-        const auto pixel_sample = pixel00_loc
-                                + ((i + offset.x()) * pixel_delta_u)
-                                + ((j + offset.y()) * pixel_delta_v);
+        const auto pixel_sample = pixel00_loc + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
         const auto p = defocus_angle == 0 ? vec3(0, 0, 0) : random_in_unit_disk();
         const auto origin = center + p.x() * defocus_disk_u + p.y() * defocus_disk_v;
         return ray(origin, pixel_sample - origin, random_double());

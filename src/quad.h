@@ -9,8 +9,7 @@
 #include <utility>
 
 class quad : public hittable {
-  public:
-    quad(const point3& Q, const vec3& u, const vec3& v, std::shared_ptr<material> mat)
+  public: quad(const point3& Q, const vec3& u, const vec3& v, std::shared_ptr<material> mat)
         : Q(Q), u(u), v(v), mat(std::move(mat)) {
         if (!this->mat) throw std::invalid_argument("Quad material can't be null");
         for (int i = 0; i < 3; ++i) {
@@ -82,8 +81,7 @@ class quad : public hittable {
         return p - origin;
     }
 
-  private:
-    point3 Q;
+  private: point3 Q;
     vec3 u, v, w;
     std::shared_ptr<material> mat;
     aabb bbox;
@@ -92,8 +90,7 @@ class quad : public hittable {
     double area;
 };
 
-inline std::shared_ptr<hittable_list> box(const point3& a, const point3& b,
-                                          std::shared_ptr<material> mat) {
+inline std::shared_ptr<hittable_list> box(const point3& a, const point3& b, std::shared_ptr<material> mat) {
     for (int i = 0; i < 3; ++i) {
         if (!std::isfinite(a[i]) || !std::isfinite(b[i]) || a[i] == b[i]) {
             throw std::invalid_argument("Box corners must be finite and differ on every axis");

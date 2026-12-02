@@ -38,13 +38,11 @@ std::vector<color> render_rows_parallel(int image_width, int image_height, int t
                 const auto row = next_row.fetch_add(1);
                 if (row >= height) break;
                 for (int i = 0; i < image_width; ++i) {
-                    pixels[row * width + static_cast<std::size_t>(i)] =
-                        render_pixel(i, static_cast<int>(row));
+                    pixels[row * width + static_cast<std::size_t>(i)] = render_pixel(i, static_cast<int>(row));
                 }
                 std::lock_guard<std::mutex> lock(mutex);
                 ++completed;
-                progress << "\rScanlines remaining: " << (image_height - completed)
-                         << ' ' << std::flush;
+                progress << "\rScanlines remaining: " << (image_height - completed) << ' ' << std::flush;
             }
         } catch (...) {
             failed = true;

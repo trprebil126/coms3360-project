@@ -13,24 +13,20 @@
 #include <utility>
 
 class texture {
-  public:
-    virtual ~texture() = default;
+  public: virtual ~texture() = default;
     virtual color value(double u, double v, const point3& point) const = 0;
 };
 
 class solid_color : public texture {
-  public:
-    explicit solid_color(const color& albedo) : albedo(albedo) {}
+  public: explicit solid_color(const color& albedo) : albedo(albedo) {}
 
     color value(double, double, const point3&) const override { return albedo; }
 
-  private:
-    color albedo;
+  private: color albedo;
 };
 
 class checker_texture : public texture {
-  public:
-    checker_texture(double scale, std::shared_ptr<texture> even, std::shared_ptr<texture> odd)
+  public: checker_texture(double scale, std::shared_ptr<texture> even, std::shared_ptr<texture> odd)
         : scale(scale), even(std::move(even)), odd(std::move(odd)) {
         if (!std::isfinite(scale) || scale <= 0) {
             throw std::invalid_argument("Checker scale must be positive and finite");
@@ -41,8 +37,7 @@ class checker_texture : public texture {
     }
 
     checker_texture(double scale, const color& even, const color& odd)
-        : checker_texture(scale, std::make_shared<solid_color>(even),
-                          std::make_shared<solid_color>(odd)) {}
+        : checker_texture(scale, std::make_shared<solid_color>(even), std::make_shared<solid_color>(odd)) {}
 
     color value(double u, double v, const point3& point) const override {
         bool is_odd = false;
@@ -56,15 +51,13 @@ class checker_texture : public texture {
         return (is_odd ? odd : even)->value(u, v, point);
     }
 
-  private:
-    double scale;
+  private: double scale;
     std::shared_ptr<texture> even;
     std::shared_ptr<texture> odd;
 };
 
 class image_texture : public texture {
-  public:
-    explicit image_texture(const std::string& filename) : image(filename) {}
+  public: explicit image_texture(const std::string& filename) : image(filename) {}
 
     color value(double u, double v, const point3&) const override {
         if (!std::isfinite(u) || !std::isfinite(v)) {
@@ -78,13 +71,11 @@ class image_texture : public texture {
         return color(pixel[0], pixel[1], pixel[2]);
     }
 
-  private:
-    rtw_image image;
+  private: rtw_image image;
 };
 
 class noise_texture : public texture {
-  public:
-    explicit noise_texture(double scale) : scale(scale) {
+  public: explicit noise_texture(double scale) : scale(scale) {
         if (!std::isfinite(scale)) {
             throw std::invalid_argument("Noise scale must be finite");
         }
@@ -98,8 +89,7 @@ class noise_texture : public texture {
         return color(0.5, 0.5, 0.5) * (1 + std::sin(phase));
     }
 
-  private:
-    perlin noise;
+  private: perlin noise;
     double scale;
 };
 

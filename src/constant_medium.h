@@ -10,9 +10,7 @@
 #include <utility>
 
 class constant_medium : public hittable {
-  public:
-    constant_medium(std::shared_ptr<hittable> boundary, double density,
-                    std::shared_ptr<texture> tex)
+  public: constant_medium(std::shared_ptr<hittable> boundary, double density, std::shared_ptr<texture> tex)
         : boundary(std::move(boundary)), neg_inv_density(negative_inverse(density)),
           phase_function(std::make_shared<isotropic>(std::move(tex))) {
         if (!this->boundary) throw std::invalid_argument("Medium boundary can't be null");
@@ -52,8 +50,7 @@ class constant_medium : public hittable {
 
     aabb bounding_box() const override { return boundary->bounding_box(); }
 
-  private:
-    static double negative_inverse(double density) {
+  private: static double negative_inverse(double density) {
         if (!std::isfinite(density) || density <= 0 || !std::isfinite(1.0 / density)) {
             throw std::invalid_argument("Density must be positive and finite, with a finite reciprocal");
         }

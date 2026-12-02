@@ -8,8 +8,7 @@
 #include <sstream>
 
 class light_observer : public hittable {
-  public:
-    explicit light_observer(std::shared_ptr<material> surface) : surface(std::move(surface)) {}
+  public: explicit light_observer(std::shared_ptr<material> surface) : surface(std::move(surface)) {}
     mutable int calls = 0;
     mutable double primary_time = 0;
     mutable double x_sum = 0;
@@ -34,13 +33,11 @@ class light_observer : public hittable {
         return true;
     }
 
-  private:
-    std::shared_ptr<material> surface;
+  private: std::shared_ptr<material> surface;
 };
 
 class specular_observer : public hittable {
-  public:
-    mutable int calls = 0;
+  public: mutable int calls = 0;
     mutable double primary_time = 0;
 
     bool hit(const ray& r, interval, hit_record& rec) const override {
@@ -60,8 +57,7 @@ class specular_observer : public hittable {
 };
 
 class mixture_observer : public hittable {
-  public:
-    mixture_observer(std::shared_ptr<material> surface, const hittable& light)
+  public: mixture_observer(std::shared_ptr<material> surface, const hittable& light)
         : surface(std::move(surface)), light(light) {}
     mutable int calls = 0;
     mutable int light_directions = 0;
@@ -83,14 +79,12 @@ class mixture_observer : public hittable {
         return false;
     }
 
-  private:
-    std::shared_ptr<material> surface;
+  private: std::shared_ptr<material> surface;
     const hittable& light;
 };
 
 class sampling_observer : public hittable {
-  public:
-    explicit sampling_observer(const hittable& target) : target(target) {}
+  public: explicit sampling_observer(const hittable& target) : target(target) {}
     mutable int generated = 0;
     mutable int evaluated = 0;
     bool hit(const ray& r, interval range, hit_record& rec) const override {
@@ -104,8 +98,7 @@ class sampling_observer : public hittable {
         ++generated;
         return target.random(origin);
     }
-  private:
-    const hittable& target;
+  private: const hittable& target;
 };
 
 int main() {

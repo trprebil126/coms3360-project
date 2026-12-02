@@ -27,8 +27,7 @@ int main() {
     assert(std::abs(record.u - 0.5) < 1e-12 && std::abs(record.v - 0.5) < 1e-12);
 
     const sphere uv_ball(point3(3, 4, 5), 2, diffuse);
-    const vec3 directions[] = {vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, 0, -1),
-                               vec3(0, 1, 0), vec3(0, -1, 0)};
+    const vec3 directions[] = {vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, 0, -1), vec3(0, 1, 0), vec3(0, -1, 0)};
     const double expected_u[] = {0.5, 0.25, 0.75, 0.5, 0.5};
     const double expected_v[] = {0.5, 0.5, 0.5, 1.0, 0.0};
     for (int i = 0; i < 5; ++i) {
@@ -44,8 +43,7 @@ int main() {
         assert(std::abs(record.v - expected_v[i]) < 1e-12);
     }
     assert(uv_ball.hit(ray(point3(3, 4, 5), vec3(-1, 0, 0)), forward, record));
-    assert((std::abs(record.u) < 1e-12 || std::abs(record.u - 1) < 1e-12)
-           && std::abs(record.v - 0.5) < 1e-12);
+    assert((std::abs(record.u) < 1e-12 || std::abs(record.u - 1) < 1e-12) && std::abs(record.v - 0.5) < 1e-12);
 
     assert(ball.hit(ray(point3(0.5, 0, 0), vec3(0, 0, -1)), forward, record));
     assert(std::abs(record.t - 1.0) < 1e-12);

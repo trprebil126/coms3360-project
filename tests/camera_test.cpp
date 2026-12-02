@@ -8,8 +8,7 @@
 #include <string>
 
 class counting_hittable : public hittable {
-  public:
-    explicit counting_hittable(int& count) : count(count) {}
+  public: explicit counting_hittable(int& count) : count(count) {}
 
     bool hit(const ray&, interval ray_t, hit_record&) const override {
         assert(ray_t.min == 0.001);
@@ -18,13 +17,11 @@ class counting_hittable : public hittable {
         return false;
     }
 
-  private:
-    int& count;
+  private: int& count;
 };
 
 class always_hit_hittable : public hittable {
-  public:
-    explicit always_hit_hittable(int& count) : count(count) {}
+  public: explicit always_hit_hittable(int& count) : count(count) {}
 
     bool hit(const ray& r, interval ray_t, hit_record& record) const override {
         assert(ray_t.min == 0.001);
@@ -40,13 +37,11 @@ class always_hit_hittable : public hittable {
         return true;
     }
 
-  private:
-    int& count;
+  private: int& count;
 };
 
 class scatter_observer : public hittable {
-  public:
-    mutable int calls = 0;
+  public: mutable int calls = 0;
     mutable double cosine_sum = 0;
 
     bool hit(const ray& r, interval, hit_record& record) const override {
@@ -67,8 +62,7 @@ class scatter_observer : public hittable {
 };
 
 class black_material_world : public hittable {
-  public:
-    mutable int calls = 0;
+  public: mutable int calls = 0;
 
     bool hit(const ray&, interval, hit_record& record) const override {
         ++calls;
@@ -81,8 +75,7 @@ class black_material_world : public hittable {
 };
 
 class ray_capture : public hittable {
-  public:
-    mutable ray last_ray;
+  public: mutable ray last_ray;
 
     bool hit(const ray& r, interval, hit_record&) const override {
         last_ray = r;
@@ -91,8 +84,7 @@ class ray_capture : public hittable {
 };
 
 class time_observer : public hittable {
-  public:
-    mutable int count = 0;
+  public: mutable int count = 0;
     mutable double sum = 0;
     mutable int first_half = 0;
 
@@ -106,8 +98,7 @@ class time_observer : public hittable {
 };
 
 class lens_observer : public hittable {
-  public:
-    mutable int count = 0;
+  public: mutable int count = 0;
     mutable double radius_squared_sum = 0;
 
     bool hit(const ray& r, interval, hit_record&) const override {

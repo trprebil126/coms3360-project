@@ -9,11 +9,10 @@
 #include <vector>
 
 class bvh_node : public hittable {
-  public:
-    explicit bvh_node(const hittable_list& list) {
+  public: explicit bvh_node(const hittable_list& list) {
         auto objects = list.get_objects();
         if (objects.empty()) {
-            throw std::invalid_argument("Can't build a BVH from an empty list");
+            throw std::invalid_argument("Can't build a BVH from empty list");
         }
         build(objects, 0, objects.size());
     }
@@ -22,15 +21,13 @@ class bvh_node : public hittable {
         // Moving-sphere bounds cover the shutter interval only.
         if (r.time() >= 0 && r.time() <= 1 && !bounds.hit(r, ray_t)) return false;
         const bool hit_left = left->hit(r, ray_t, record);
-        const bool hit_right = right && right->hit(
-            r, interval(ray_t.min, hit_left ? record.t : ray_t.max), record);
+        const bool hit_right = right && right->hit(r, interval(ray_t.min, hit_left ? record.t : ray_t.max), record);
         return hit_left || hit_right;
     }
 
     aabb bounding_box() const override { return bounds; }
 
-  private:
-    bvh_node(std::vector<std::shared_ptr<hittable>>& objects, size_t start, size_t end) {
+  private: bvh_node(std::vector<std::shared_ptr<hittable>>& objects, size_t start, size_t end) {
         build(objects, start, end);
     }
 

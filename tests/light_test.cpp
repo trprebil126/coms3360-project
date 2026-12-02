@@ -9,15 +9,13 @@
 #include <stdexcept>
 
 class uv_light_texture : public texture {
-  public:
-    color value(double u, double v, const point3& p) const override {
+  public: color value(double u, double v, const point3& p) const override {
         return color(u, v, p.z());
     }
 };
 
 class glowing_scatter : public material {
-  public:
-    color emitted(const ray&, const hit_record&, double, double, const point3&) const override {
+  public: color emitted(const ray&, const hit_record&, double, double, const point3&) const override {
         return color(0.25, 0, 0);
     }
     bool scatter(const ray& incoming, const hit_record& record, scatter_record& srec) const override {
@@ -29,8 +27,7 @@ class glowing_scatter : public material {
 };
 
 class one_hit : public hittable {
-  public:
-    explicit one_hit(std::shared_ptr<material> mat) : mat(std::move(mat)) {}
+  public: explicit one_hit(std::shared_ptr<material> mat) : mat(std::move(mat)) {}
 
     bool hit(const ray& r, interval, hit_record& record) const override {
         if (calls++ > 0) return false;
@@ -43,8 +40,7 @@ class one_hit : public hittable {
     }
 
     mutable int calls = 0;
-  private:
-    std::shared_ptr<material> mat;
+  private: std::shared_ptr<material> mat;
 };
 
 int main() {
@@ -118,8 +114,7 @@ int main() {
     assert(direct.str() == "P3\n1 1\n255\n255 0 0\n");
     assert(emissive.calls == 1);
 
-    one_hit nan_light(std::make_shared<diffuse_light>(
-        color(std::numeric_limits<double>::quiet_NaN(), 0.25, 1)));
+    one_hit nan_light(std::make_shared<diffuse_light>(color(std::numeric_limits<double>::quiet_NaN(), 0.25, 1)));
     std::ostringstream nan_out, nan_progress;
     cam.render(nan_light, nan_out, nan_progress);
     assert(nan_out.str() == "P3\n1 1\n255\n0 128 255\n");

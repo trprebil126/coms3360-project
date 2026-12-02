@@ -16,8 +16,7 @@
 #include <thread>
 
 class row_world : public hittable {
-  public:
-    mutable std::atomic<int> calls{0};
+  public: mutable std::atomic<int> calls{0};
     mutable std::mutex mutex;
     mutable std::condition_variable ready;
     mutable std::set<std::thread::id> thread_ids;
@@ -38,17 +37,14 @@ class row_world : public hittable {
 };
 
 class failing_world : public hittable {
-  public:
-    bool hit(const ray&, interval, hit_record&) const override {
+  public: bool hit(const ray&, interval, hit_record&) const override {
         throw std::runtime_error("Worker intersection failed");
     }
 };
 
 class nan_world : public hittable {
-  public:
-    bool hit(const ray&, interval, hit_record& record) const override {
-        record.mat = std::make_shared<diffuse_light>(
-            color(std::numeric_limits<double>::quiet_NaN(), 0.25, 0.25));
+  public: bool hit(const ray&, interval, hit_record& record) const override {
+        record.mat = std::make_shared<diffuse_light>(color(std::numeric_limits<double>::quiet_NaN(), 0.25, 0.25));
         return true;
     }
 };
@@ -96,8 +92,7 @@ int main() {
     auto diffuse = std::make_shared<lambertian>(color(0.7, 0.7, 0.7));
     auto light = std::make_shared<quad>(point3(-1, 2, -3), vec3(2, 0, 0), vec3(0, 0, 2),
                                         std::make_shared<diffuse_light>(color(4, 4, 4)));
-    auto boundary = std::make_shared<sphere>(point3(0, 0, -2), 0.7,
-                                              std::make_shared<dielectric>(1.5));
+    auto boundary = std::make_shared<sphere>(point3(0, 0, -2), 0.7, std::make_shared<dielectric>(1.5));
     hittable_list scene;
     scene.add(boundary);
     scene.add(std::make_shared<constant_medium>(boundary, 0.5, color(0.8, 0.8, 0.8)));

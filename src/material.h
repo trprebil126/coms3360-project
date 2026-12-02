@@ -17,29 +17,25 @@ struct scatter_record {
 };
 
 class material {
-  public:
-    virtual ~material() = default;
+  public: virtual ~material() = default;
     virtual color emitted(const ray&, const hit_record&, double, double, const point3&) const {
         return color(0, 0, 0);
     }
-    virtual bool scatter(const ray& incoming, const hit_record& record,
-                         scatter_record& srec) const = 0;
+    virtual bool scatter(const ray& incoming, const hit_record& record, scatter_record& srec) const = 0;
     virtual double scattering_pdf(const ray&, const hit_record&, const ray&) const {
         return 0;
     }
 };
 
 class diffuse_light : public material {
-  public:
-    explicit diffuse_light(const color& emit, bool one_sided = false)
+  public: explicit diffuse_light(const color& emit, bool one_sided = false)
         : tex(std::make_shared<solid_color>(emit)), one_sided(one_sided) {}
     explicit diffuse_light(std::shared_ptr<texture> tex, bool one_sided = false)
         : tex(std::move(tex)), one_sided(one_sided) {
         if (!this->tex) throw std::invalid_argument("Light texture can't be null");
     }
 
-    color emitted(const ray&, const hit_record& rec, double u, double v,
-                  const point3& point) const override {
+    color emitted(const ray&, const hit_record& rec, double u, double v, const point3& point) const override {
         if (one_sided && !rec.front_face) return color(0, 0, 0);
         return tex->value(u, v, point);
     }
@@ -48,14 +44,12 @@ class diffuse_light : public material {
         return false;
     }
 
-  private:
-    std::shared_ptr<texture> tex;
+  private: std::shared_ptr<texture> tex;
     bool one_sided;
 };
 
 class isotropic : public material {
-  public:
-    explicit isotropic(const color& albedo) : tex(std::make_shared<solid_color>(albedo)) {}
+  public: explicit isotropic(const color& albedo) : tex(std::make_shared<solid_color>(albedo)) {}
     explicit isotropic(std::shared_ptr<texture> tex) : tex(std::move(tex)) {
         if (!this->tex) throw std::invalid_argument("Isotropic texture can't be null");
     }
@@ -71,8 +65,7 @@ class isotropic : public material {
         return sphere_pdf().value(scattered.direction());
     }
 
-  private:
-    std::shared_ptr<texture> tex;
+  private: std::shared_ptr<texture> tex;
 };
 
 inline double uniform_hemisphere_pdf(const hit_record& record, const ray& scattered) {
@@ -80,8 +73,7 @@ inline double uniform_hemisphere_pdf(const hit_record& record, const ray& scatte
 }
 
 class lambertian : public material {
-  public:
-    explicit lambertian(const color& albedo, bool uniform_sampling = false)
+  public: explicit lambertian(const color& albedo, bool uniform_sampling = false)
         : lambertian(std::make_shared<solid_color>(albedo), uniform_sampling) {}
     explicit lambertian(std::shared_ptr<texture> tex, bool uniform_sampling = false)
         : tex(std::move(tex)), uniform_sampling(uniform_sampling) {
@@ -102,16 +94,13 @@ class lambertian : public material {
         return cosine_pdf(record.normal).value(scattered.direction());
     }
 
-  private:
-    std::shared_ptr<texture> tex;
+  private: std::shared_ptr<texture> tex;
     bool uniform_sampling;
 };
 
 class uniform_diffuse : public lambertian {
-  public:
-    explicit uniform_diffuse(const color& albedo) : lambertian(albedo, true) {}
-    explicit uniform_diffuse(std::shared_ptr<texture> tex)
-        : lambertian(std::move(tex), true) {}
+  public: explicit uniform_diffuse(const color& albedo) : lambertian(albedo, true) {}
+    explicit uniform_diffuse(std::shared_ptr<texture> tex) : lambertian(std::move(tex), true) {}
 
     double scattering_pdf(const ray&, const hit_record& record, const ray& scattered) const override {
         return uniform_hemisphere_pdf(record, scattered);
@@ -119,8 +108,7 @@ class uniform_diffuse : public lambertian {
 };
 
 class metal : public material {
-  public:
-    explicit metal(const color& albedo, double fuzz = 0.0) : albedo(albedo), fuzz(fuzz) {
+  public: explicit metal(const color& albedo, double fuzz = 0.0) : albedo(albedo), fuzz(fuzz) {
         if (!std::isfinite(fuzz) || fuzz < 0) {
             throw std::invalid_argument("Metal fuzz must be nonnegative and finite");
         }
@@ -139,16 +127,13 @@ class metal : public material {
         return dot(direction, record.normal) > 0;
     }
 
-  private:
-    color albedo;
+  private: color albedo;
     double fuzz;
 };
 
 class dielectric : public material {
-  public:
-    explicit dielectric(double refraction_index) : refraction_index(refraction_index) {
-        if (!std::isfinite(refraction_index) || refraction_index <= 0 ||
-            !std::isfinite(1.0 / refraction_index)) {
+  public: explicit dielectric(double refraction_index) : refraction_index(refraction_index) {
+        if (!std::isfinite(refraction_index) || refraction_index <= 0 || !std::isfinite(1.0 / refraction_index)) {
             throw std::invalid_argument("Refraction index must be positive and finite, with a finite reciprocal");
         }
     }
@@ -162,16 +147,13 @@ class dielectric : public material {
         const auto cos_theta = std::fmin(dot(-unit_direction, record.normal), 1.0);
         const auto sin_theta = std::sqrt(std::fmax(0.0, 1.0 - cos_theta * cos_theta));
 
-        const auto direction = (ratio * sin_theta > 1.0 ||
-                                reflectance(cos_theta, ratio) > random_double())
-                             ? reflect(unit_direction, record.normal)
-                             : refract(unit_direction, record.normal, ratio);
+        const auto direction = (ratio * sin_theta > 1.0 || reflectance(cos_theta, ratio) > random_double())
+                             ? reflect(unit_direction, record.normal) : refract(unit_direction, record.normal, ratio);
         srec.skip_pdf_ray = ray(record.point, direction, incoming.time());
         return true;
     }
 
-  private:
-    static double reflectance(double cosine, double ratio) {
+  private: static double reflectance(double cosine, double ratio) {
         const auto base = (1.0 - ratio) / (1.0 + ratio);
         const auto r0 = base * base;
         return r0 + (1.0 - r0) * std::pow(1.0 - cosine, 5);

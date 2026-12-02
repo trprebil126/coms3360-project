@@ -7,8 +7,7 @@
 #include <stdexcept>
 
 int main() {
-    for (const vec3 normal : {vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, -3),
-                              vec3(1, 2, 3), vec3(0.95, 0.1, 0.2)}) {
+    for (const vec3 normal : {vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, -3), vec3(1, 2, 3), vec3(0.95, 0.1, 0.2)}) {
         const onb basis(normal);
         assert(std::abs(basis.u().length() - 1) < 1e-12);
         assert(std::abs(basis.v().length() - 1) < 1e-12);
@@ -18,8 +17,7 @@ int main() {
         assert(std::abs(dot(basis.v(), basis.w())) < 1e-12);
         assert((basis.w() - unit_vector(normal)).length() < 1e-12);
         assert((basis.transform(vec3(0, 0, 1)) - basis.w()).length() < 1e-12);
-        assert((basis.transform(vec3(2, 3, 4))
-                - (2 * basis.u() + 3 * basis.v() + 4 * basis.w())).length() < 1e-12);
+        assert((basis.transform(vec3(2, 3, 4)) - (2 * basis.u() + 3 * basis.v() + 4 * basis.w())).length() < 1e-12);
     }
 
     for (const vec3 normal : {vec3(0, 0, 0), vec3(infinity, 0, 0),

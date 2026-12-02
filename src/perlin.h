@@ -9,8 +9,7 @@
 #include <stdexcept>
 
 class perlin {
-  public:
-    perlin() {
+  public: perlin() {
         for (auto& gradient : gradients) gradient = random_unit_vector();
         shuffle(perm_x);
         shuffle(perm_y);
@@ -63,8 +62,7 @@ class perlin {
         return std::fabs(result);
     }
 
-  private:
-    static void shuffle(std::array<int, 256>& permutation) {
+  private: static void shuffle(std::array<int, 256>& permutation) {
         for (int i = 0; i < 256; ++i) permutation[i] = i;
         for (int i = 255; i > 0; --i) {
             const auto target = static_cast<int>(random_double() * (i + 1));

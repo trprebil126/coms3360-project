@@ -2,6 +2,7 @@
 #include "../src/bvh.h"
 #include "../src/material.h"
 #include "../src/triangle.h"
+#include "../src/transform.h"
 
 #include <cassert>
 #include <cmath>
@@ -12,8 +13,7 @@
 int main() {
     auto image = std::make_shared<image_texture>("tests/image_fixture.pnm");
     auto surface = std::make_shared<lambertian>(image);
-    auto tri = std::make_shared<triangle>(
-        point3(0, 0, -2), point3(2, 0, -2), point3(0, 2, -2),
+    auto tri = std::make_shared<triangle>(point3(0, 0, -2), point3(2, 0, -2), point3(0, 2, -2),
         triangle::uv{0.1, 0.2}, triangle::uv{0.9, 0.2}, triangle::uv{0.1, 1.0}, surface);
     const interval forward(0.001, infinity);
     hit_record hit;
@@ -51,8 +51,7 @@ int main() {
     assert(bounds.z.min == -2 && bounds.z.max == -2);
     hittable_list world;
     world.add(tri);
-    world.add(std::make_shared<triangle>(point3(0, 0, -4), point3(2, 0, -4),
-                                         point3(0, 2, -4), surface));
+    world.add(std::make_shared<triangle>(point3(0, 0, -4), point3(2, 0, -4), point3(0, 2, -4), surface));
     const bvh_node tree(world);
     for (int x = -2; x <= 22; ++x) {
         for (int y = -2; y <= 22; ++y) {

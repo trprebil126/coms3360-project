@@ -11,32 +11,27 @@
 #include "quad.h"
 #include "quadric.h"
 #include "sphere.h"
+#include "transform.h"
 #include "triangle.h"
 
 #include <memory>
 
 inline void quadric_scene() {
     hittable_list world;
-    auto ground = std::make_shared<checker_texture>(0.6, color(0.7, 0.7, 0.7),
-                                                    color(0.18, 0.18, 0.18));
-    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
-                                       std::make_shared<lambertian>(ground)));
+    auto ground = std::make_shared<checker_texture>(0.6, color(0.7, 0.7, 0.7), color(0.18, 0.18, 0.18));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, std::make_shared<lambertian>(ground)));
     auto copper = std::make_shared<metal>(color(0.85, 0.5, 0.25), 0.15);
     auto blue = std::make_shared<lambertian>(color(0.15, 0.4, 0.8));
     auto gold = std::make_shared<lambertian>(color(0.8, 0.55, 0.12));
     // Ellipsoid: x^2 + y^2/2.25 + z^2 = 1.
-    auto ellipsoid = std::make_shared<quadric>(
-        ellipsoid_coefficients(vec3(1, 1.5, 1)),
+    auto ellipsoid = std::make_shared<quadric>(ellipsoid_coefficients(vec3(1, 1.5, 1)),
         point3(-1, -1.5, -1), point3(1, 1.5, 1), copper);
     world.add(std::make_shared<translate>(ellipsoid, vec3(-2.5, 1.5, 0)));
     // Cylinder: x^2 + z^2 = 1, clipped to a height of 2.
-    auto cylinder = std::make_shared<quadric>(
-        cylinder_coefficients(1),
-        point3(-1, 0, -1), point3(1, 2, 1), blue);
+    auto cylinder = std::make_shared<quadric>(cylinder_coefficients(1), point3(-1, 0, -1), point3(1, 2, 1), blue);
     world.add(cylinder);
     // Paraboloid: x^2 + z^2 = y, clipped to a height of 2.
-    auto paraboloid = std::make_shared<quadric>(
-        paraboloid_coefficients(),
+    auto paraboloid = std::make_shared<quadric>(paraboloid_coefficients(),
         point3(-1.5, 0, -1.5), point3(1.5, 2, 1.5), gold);
     world.add(std::make_shared<translate>(paraboloid, vec3(2.5, 0, 0)));
 
@@ -54,18 +49,13 @@ inline void quadric_scene() {
 
 inline void cube_map_scene() {
     hittable_list world;
-    auto ground_texture = std::make_shared<checker_texture>(
-        0.7, color(0.75, 0.75, 0.75), color(0.18, 0.18, 0.18));
-    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
-                                       std::make_shared<lambertian>(ground_texture)));
+    auto ground_texture = std::make_shared<checker_texture>(0.7, color(0.75, 0.75, 0.75), color(0.18, 0.18, 0.18));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, std::make_shared<lambertian>(ground_texture)));
     auto earth = std::make_shared<lambertian>(std::make_shared<image_texture>("assets/earthmap.jpg"));
     world.add(std::make_shared<translate>(load_obj("assets/pyramid.obj", earth), vec3(0, 0, -0.5)));
-    world.add(std::make_shared<sphere>(point3(-2, 0.75, 0.3), 0.75,
-                                       std::make_shared<metal>(color(0.9, 0.9, 0.9))));
-    world.add(std::make_shared<sphere>(point3(2, 0.75, 0.3), 0.75,
-                                       std::make_shared<dielectric>(1.5)));
-    world.add(std::make_shared<sphere>(point3(0, 0.45, 2), 0.45,
-                                       std::make_shared<lambertian>(color(0.8, 0.2, 0.1))));
+    world.add(std::make_shared<sphere>(point3(-2, 0.75, 0.3), 0.75, std::make_shared<metal>(color(0.9, 0.9, 0.9))));
+    world.add(std::make_shared<sphere>(point3(2, 0.75, 0.3), 0.75, std::make_shared<dielectric>(1.5)));
+    world.add(std::make_shared<sphere>(point3(0, 0.45, 2), 0.45, std::make_shared<lambertian>(color(0.8, 0.2, 0.1))));
 
     camera cam;
     cam.aspect_ratio = 16.0 / 9.0;
@@ -77,9 +67,7 @@ inline void cube_map_scene() {
     cam.lookfrom = point3(6, 3.5, 9);
     cam.lookat = point3(0, 0.7, 0);
     cam.skybox = std::make_shared<cube_map>(std::array<std::string, 6>{
-        "assets/cube_map/pos_x.pnm", "assets/cube_map/neg_x.pnm",
-        "assets/cube_map/pos_y.pnm", "assets/cube_map/neg_y.pnm",
-        "assets/cube_map/pos_z.pnm", "assets/cube_map/neg_z.pnm"});
+        "assets/cube_map/pos_x.pnm", "assets/cube_map/neg_x.pnm", "assets/cube_map/pos_y.pnm", "assets/cube_map/neg_y.pnm", "assets/cube_map/pos_z.pnm", "assets/cube_map/neg_z.pnm"});
     cam.render(world);
 }
 
@@ -88,8 +76,7 @@ inline void mesh_scene() {
     auto texture = std::make_shared<image_texture>("assets/earthmap.jpg");
     auto surface = std::make_shared<lambertian>(texture);
     world.add(load_obj("assets/pyramid.obj", surface));
-    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000,
-                                      std::make_shared<lambertian>(color(0.7, 0.7, 0.7))));
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, std::make_shared<lambertian>(color(0.7, 0.7, 0.7))));
     camera cam;
     cam.aspect_ratio = 1;
     cam.image_width = 600;
@@ -106,11 +93,9 @@ inline void textured_triangles() {
     auto texture = std::make_shared<image_texture>("assets/earthmap.jpg");
     auto surface = std::make_shared<diffuse_light>(texture);
     hittable_list world;
-    world.add(std::make_shared<triangle>(
-        point3(-1, -1, -1), point3(1, 0, -1), point3(-1, 1, -1),
+    world.add(std::make_shared<triangle>(point3(-1, -1, -1), point3(1, 0, -1), point3(-1, 1, -1),
         triangle::uv{0, 0}, triangle::uv{1, 1}, triangle::uv{0, 1}, surface));
-    world.add(std::make_shared<triangle>(
-        point3(-1, -1, -1), point3(1, -1, -1), point3(1, 1, -1),
+    world.add(std::make_shared<triangle>(point3(-1, -1, -1), point3(1, -1, -1), point3(1, 1, -1),
         triangle::uv{0, 0}, triangle::uv{1, 0}, triangle::uv{1, 1}, surface));
 
     camera cam;
@@ -128,8 +113,7 @@ inline void textured_triangles() {
 inline void bouncing_spheres() {
     // World
     hittable_list world;
-    auto checker = std::make_shared<checker_texture>(0.32, color(0.2, 0.3, 0.1),
-                                                     color(0.9, 0.9, 0.9));
+    auto checker = std::make_shared<checker_texture>(0.32, color(0.2, 0.3, 0.1), color(0.9, 0.9, 0.9));
     auto ground = std::make_shared<lambertian>(checker);
     world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, ground));
 
@@ -149,8 +133,7 @@ inline void bouncing_spheres() {
                 const auto end_center = center + vec3(0, random_double(0, 0.5), 0);
                 world.add(std::make_shared<sphere>(center, end_center, 0.2, sphere_material));
             } else if (choice < 0.95) {
-                const color albedo(random_double(0.5, 1), random_double(0.5, 1),
-                                   random_double(0.5, 1));
+                const color albedo(random_double(0.5, 1), random_double(0.5, 1), random_double(0.5, 1));
                 sphere_material = std::make_shared<metal>(albedo, random_double(0, 0.5));
                 world.add(std::make_shared<sphere>(center, 0.2, sphere_material));
             } else {
@@ -160,12 +143,9 @@ inline void bouncing_spheres() {
         }
     }
 
-    world.add(std::make_shared<sphere>(point3(0, 1, 0), 1.0,
-                                       std::make_shared<dielectric>(1.5)));
-    world.add(std::make_shared<sphere>(point3(-4, 1, 0), 1.0,
-                                       std::make_shared<lambertian>(color(0.4, 0.2, 0.1))));
-    world.add(std::make_shared<sphere>(point3(4, 1, 0), 1.0,
-                                       std::make_shared<metal>(color(0.7, 0.6, 0.5), 0.0)));
+    world.add(std::make_shared<sphere>(point3(0, 1, 0), 1.0, std::make_shared<dielectric>(1.5)));
+    world.add(std::make_shared<sphere>(point3(-4, 1, 0), 1.0, std::make_shared<lambertian>(color(0.4, 0.2, 0.1))));
+    world.add(std::make_shared<sphere>(point3(4, 1, 0), 1.0, std::make_shared<metal>(color(0.7, 0.6, 0.5), 0.0)));
 
     // Camera
     camera cam;
@@ -185,8 +165,7 @@ inline void bouncing_spheres() {
 
 inline void checkered_spheres() {
     hittable_list world;
-    auto checker = std::make_shared<checker_texture>(0.32, color(0.2, 0.3, 0.1),
-                                                     color(0.9, 0.9, 0.9));
+    auto checker = std::make_shared<checker_texture>(0.32, color(0.2, 0.3, 0.1), color(0.9, 0.9, 0.9));
     auto material = std::make_shared<lambertian>(checker);
     world.add(std::make_shared<sphere>(point3(0, -10, 0), 10, material));
     world.add(std::make_shared<sphere>(point3(0, 10, 0), 10, material));
@@ -302,18 +281,12 @@ inline void cornell_box() {
     auto green = std::make_shared<lambertian>(color(0.12, 0.45, 0.15));
     auto light = std::make_shared<diffuse_light>(color(15, 15, 15));
 
-    world.add(std::make_shared<quad>(point3(555, 0, 0), vec3(0, 555, 0),
-                                     vec3(0, 0, 555), green));
-    world.add(std::make_shared<quad>(point3(0, 0, 0), vec3(0, 555, 0),
-                                     vec3(0, 0, 555), red));
-    world.add(std::make_shared<quad>(point3(343, 554, 332), vec3(-130, 0, 0),
-                                     vec3(0, 0, -105), light));
-    world.add(std::make_shared<quad>(point3(0, 0, 0), vec3(555, 0, 0),
-                                     vec3(0, 0, 555), white));
-    world.add(std::make_shared<quad>(point3(555, 555, 555), vec3(-555, 0, 0),
-                                     vec3(0, 0, -555), white));
-    world.add(std::make_shared<quad>(point3(0, 0, 555), vec3(555, 0, 0),
-                                     vec3(0, 555, 0), white));
+    world.add(std::make_shared<quad>(point3(555, 0, 0), vec3(0, 555, 0), vec3(0, 0, 555), green));
+    world.add(std::make_shared<quad>(point3(0, 0, 0), vec3(0, 555, 0), vec3(0, 0, 555), red));
+    world.add(std::make_shared<quad>(point3(343, 554, 332), vec3(-130, 0, 0), vec3(0, 0, -105), light));
+    world.add(std::make_shared<quad>(point3(0, 0, 0), vec3(555, 0, 0), vec3(0, 0, 555), white));
+    world.add(std::make_shared<quad>(point3(555, 555, 555), vec3(-555, 0, 0), vec3(0, 0, -555), white));
+    world.add(std::make_shared<quad>(point3(0, 0, 555), vec3(555, 0, 0), vec3(0, 555, 0), white));
     std::shared_ptr<hittable> box1 = box(point3(0, 0, 0), point3(165, 330, 165), white);
     box1 = std::make_shared<rotate_y>(box1, 15);
     box1 = std::make_shared<translate>(box1, vec3(265, 0, 295));
@@ -396,42 +369,34 @@ inline void final_scene(int image_width, int samples_per_pixel, int max_depth) {
     world.add(std::make_shared<bvh_node>(boxes1));
 
     auto light = std::make_shared<diffuse_light>(color(7, 7, 7));
-    world.add(std::make_shared<quad>(point3(123, 554, 147), vec3(300, 0, 0),
-                                     vec3(0, 0, 265), light));
+    world.add(std::make_shared<quad>(point3(123, 554, 147), vec3(300, 0, 0), vec3(0, 0, 265), light));
 
     auto center1 = point3(400, 400, 200);
     auto center2 = center1 + vec3(30, 0, 0);
     auto sphere_material = std::make_shared<lambertian>(color(0.7, 0.3, 0.1));
     world.add(std::make_shared<sphere>(center1, center2, 50, sphere_material));
-    world.add(std::make_shared<sphere>(point3(260, 150, 45), 50,
-                                       std::make_shared<dielectric>(1.5)));
-    world.add(std::make_shared<sphere>(point3(0, 150, 145), 50,
-                                       std::make_shared<metal>(color(0.8, 0.8, 0.9), 1.0)));
+    world.add(std::make_shared<sphere>(point3(260, 150, 45), 50, std::make_shared<dielectric>(1.5)));
+    world.add(std::make_shared<sphere>(point3(0, 150, 145), 50, std::make_shared<metal>(color(0.8, 0.8, 0.9), 1.0)));
 
-    auto boundary = std::make_shared<sphere>(point3(360, 150, 145), 70,
-                                              std::make_shared<dielectric>(1.5));
+    auto boundary = std::make_shared<sphere>(point3(360, 150, 145), 70, std::make_shared<dielectric>(1.5));
     world.add(boundary);
     world.add(std::make_shared<constant_medium>(boundary, 0.2, color(0.2, 0.4, 0.9)));
-    boundary = std::make_shared<sphere>(point3(0, 0, 0), 5000,
-                                        std::make_shared<dielectric>(1.5));
+    boundary = std::make_shared<sphere>(point3(0, 0, 0), 5000, std::make_shared<dielectric>(1.5));
     world.add(std::make_shared<constant_medium>(boundary, 0.0001, color(1, 1, 1)));
 
     auto emat = std::make_shared<lambertian>(std::make_shared<image_texture>("assets/earthmap.jpg"));
     world.add(std::make_shared<sphere>(point3(400, 200, 400), 100, emat));
     auto pertext = std::make_shared<noise_texture>(0.2);
-    world.add(std::make_shared<sphere>(point3(220, 280, 300), 80,
-                                       std::make_shared<lambertian>(pertext)));
+    world.add(std::make_shared<sphere>(point3(220, 280, 300), 80, std::make_shared<lambertian>(pertext)));
 
     hittable_list boxes2;
     auto white = std::make_shared<lambertian>(color(0.73, 0.73, 0.73));
     int ns = 1000;
     for (int j = 0; j < ns; ++j) {
-        boxes2.add(std::make_shared<sphere>(
-            point3(random_double(0, 165), random_double(0, 165), random_double(0, 165)),
+        boxes2.add(std::make_shared<sphere>(point3(random_double(0, 165), random_double(0, 165), random_double(0, 165)),
             10, white));
     }
-    world.add(std::make_shared<translate>(
-        std::make_shared<rotate_y>(std::make_shared<bvh_node>(boxes2), 15),
+    world.add(std::make_shared<translate>(std::make_shared<rotate_y>(std::make_shared<bvh_node>(boxes2), 15),
         vec3(-100, 270, 395)));
 
     camera cam;
@@ -478,8 +443,7 @@ inline void cornell_box_baseline(const cornell_options& options = {}) {
     world.add(std::make_shared<quad>(point3(0, 555, 0), vec3(555, 0, 0), vec3(0, 0, 555), white));
     world.add(std::make_shared<quad>(point3(0, 0, 555), vec3(555, 0, 0), vec3(0, 0, -555), white));
     world.add(std::make_shared<quad>(point3(555, 0, 555), vec3(-555, 0, 0), vec3(0, 555, 0), white));
-    auto lights = std::make_shared<quad>(point3(213, 554, 227), vec3(130, 0, 0),
-                                         vec3(0, 0, 105), light);
+    auto lights = std::make_shared<quad>(point3(213, 554, 227), vec3(130, 0, 0), vec3(0, 0, 105), light);
     world.add(lights);
 
     std::shared_ptr<hittable> box1 = box(point3(0, 0, 0), point3(165, 330, 165), white);

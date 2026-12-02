@@ -1,6 +1,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "../src/material.h"
 #include "../src/mesh.h"
+#include "../src/transform.h"
 
 #include <cassert>
 #include <cmath>
@@ -12,8 +13,7 @@
 int main() {
     auto texture = std::make_shared<image_texture>("tests/image_fixture.pnm");
     auto mat = std::make_shared<lambertian>(texture);
-    std::istringstream input(
-        "# textured square\n"
+    std::istringstream input("# textured square\n"
         "o square\n"
         "v 0 0 -2\nv 2 0 -2\nv 2 2 -2\nv 0 2 -2\n"
         "vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\n"
@@ -32,26 +32,23 @@ int main() {
     assert((scattered.attenuation - texture->value(0.25, 0.75, hit.point)).length_squared() == 0);
     assert(!mesh.hit(ray(point3(3, 3, 0), vec3(0, 0, -1)), interval(0.001, infinity), hit));
     const translate moved(std::make_shared<bvh_node>(list), vec3(3, 0, 0));
-    assert(moved.hit(ray(point3(3.5, 1.5, 0), vec3(0, 0, -1)),
-                     interval(0.001, infinity), hit));
+    assert(moved.hit(ray(point3(3.5, 1.5, 0), vec3(0, 0, -1)), interval(0.001, infinity), hit));
 
     std::istringstream plain("v 0 0 -2\nv 2 0 -2\nv 0 2 -2\nf 1 2 3\n");
     const auto plain_mesh = read_obj(plain, "plain", mat);
-    assert(plain_mesh.hit(ray(point3(0.5, 0.5, 0), vec3(0, 0, -1)),
-                          interval(0.001, infinity), hit));
+    assert(plain_mesh.hit(ray(point3(0.5, 0.5, 0), vec3(0, 0, -1)), interval(0.001, infinity), hit));
     assert(hit.u == 0.25 && hit.v == 0.25);
     const auto pyramid = load_obj("assets/pyramid.obj", mat);
-    assert(pyramid->hit(ray(point3(0, 0.5, 4), vec3(0, 0, -1)),
-                        interval(0.001, infinity), hit));
+    assert(pyramid->hit(ray(point3(0, 0.5, 4), vec3(0, 0, -1)), interval(0.001, infinity), hit));
 
     for (const std::string bad : {
-             "v 0 0\n", "vt 0\n", "v nan 0 0\n", "vn 0 0 1\n",
-             "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 1\n",
-             "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 2 3\n",
-             "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -4 2 3\n",
+             "v 0 0\n", "vt 0\n", "v nan 0 0\n", "vn 0 0 1\n", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3 1\n",
+             "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 0 2 3\n", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -4 2 3\n",
              "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1/1 2 3\n",
              "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1//1 2//1 3//1\n",
-             "v 0 0 0\nv 1 0 0\nv 2 0 0\nf 1 2 3\n",
+             "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/0 2/1 3/1\n",
+             "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/-2 2/-1 3/-1\n",
+             "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nf 1/ 2/1 3/1\n", "v 0 0 0\nv 1 0 0\nv 2 0 0\nf 1 2 3\n",
              "# empty\n"}) {
         std::istringstream invalid(bad);
         bool rejected = false;

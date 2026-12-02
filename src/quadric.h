@@ -43,13 +43,11 @@ inline quadric_coefficients paraboloid_coefficients() {
 }
 
 class quadric : public hittable {
-  public:
-    quadric(const quadric_coefficients& coefficients, const point3& minimum,
+  public: quadric(const quadric_coefficients& coefficients, const point3& minimum,
             const point3& maximum, std::shared_ptr<material> mat)
         : q(coefficients), bbox(minimum, maximum), mat(std::move(mat)) {
         if (!this->mat) throw std::invalid_argument("Quadric material can't be null");
-        const std::array<double, 10> values = {q.a, q.b, q.c, q.d, q.e,
-                                                q.f, q.g, q.h, q.i, q.j};
+        const std::array<double, 10> values = {q.a, q.b, q.c, q.d, q.e, q.f, q.g, q.h, q.i, q.j};
         for (const auto value : values) {
             if (!std::isfinite(value)) throw std::invalid_argument("Quadric coefficients must be finite");
         }
@@ -57,24 +55,15 @@ class quadric : public hittable {
             throw std::invalid_argument("Quadric needs a quadratic coefficient");
         }
         for (int axis = 0; axis < 3; ++axis) {
-            if (!std::isfinite(minimum[axis]) || !std::isfinite(maximum[axis]) ||
-                minimum[axis] >= maximum[axis]) {
+            if (!std::isfinite(minimum[axis]) || !std::isfinite(maximum[axis]) || minimum[axis] >= maximum[axis]) {
                 throw std::invalid_argument("Quadric bounds must be finite and ordered");
             }
         }
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& record) const override {
-        const auto& p = r.origin();
-        const auto& v = r.direction();
-        const auto a = quadratic(v);
-        const auto b = 2 * q.a * p.x() * v.x() + 2 * q.b * p.y() * v.y()
-                     + 2 * q.c * p.z() * v.z()
-                     + q.d * (p.x() * v.y() + p.y() * v.x())
-                     + q.e * (p.x() * v.z() + p.z() * v.x())
-                     + q.f * (p.y() * v.z() + p.z() * v.y())
-                     + q.g * v.x() + q.h * v.y() + q.i * v.z();
-        const auto c = quadratic(p) + q.g * p.x() + q.h * p.y() + q.i * p.z() + q.j;
+        const auto coefficients = ray_coefficients(r);
+        const auto a = coefficients[0], b = coefficients[1], c = coefficients[2];
         if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c)) {
             throw std::logic_error("Quadric intersection coefficients must be finite");
         }
@@ -97,10 +86,26 @@ class quadric : public hittable {
 
     aabb bounding_box() const override { return bbox; }
 
-  private:
+  private: std::array<double, 3> ray_coefficients(const ray& r) const {
+        const auto& p = r.origin();
+        const auto& v = r.direction();
+        const auto a = quadratic(v);
+        const auto b = 2 * q.a * p.x() * v.x() + 2 * q.b * p.y() * v.y() + 2 * q.c * p.z() * v.z()
+                     + q.d * (p.x() * v.y() + p.y() * v.x()) + q.e * (p.x() * v.z() + p.z() * v.x())
+                     + q.f * (p.y() * v.z() + p.z() * v.y()) + q.g * v.x() + q.h * v.y() + q.i * v.z();
+        const auto c = quadratic(p) + q.g * p.x() + q.h * p.y() + q.i * p.z() + q.j;
+        return {a, b, c};
+    }
+
     double quadratic(const vec3& p) const {
         return q.a * p.x() * p.x() + q.b * p.y() * p.y() + q.c * p.z() * p.z()
              + q.d * p.x() * p.y() + q.e * p.x() * p.z() + q.f * p.y() * p.z();
+    }
+
+    vec3 gradient_at(const point3& p) const {
+        return vec3(2 * q.a * p.x() + q.d * p.y() + q.e * p.z() + q.g,
+                    2 * q.b * p.y() + q.d * p.x() + q.f * p.z() + q.h,
+                    2 * q.c * p.z() + q.e * p.x() + q.f * p.y() + q.i);
     }
 
     bool try_root(double t, const ray& r, interval ray_t, hit_record& record) const {
@@ -109,9 +114,7 @@ class quadric : public hittable {
         for (int axis = 0; axis < 3; ++axis) {
             if (!std::isfinite(p[axis]) || !bbox.axis(axis).contains(p[axis])) return false;
         }
-        const vec3 gradient(2 * q.a * p.x() + q.d * p.y() + q.e * p.z() + q.g,
-                            2 * q.b * p.y() + q.d * p.x() + q.f * p.z() + q.h,
-                            2 * q.c * p.z() + q.e * p.x() + q.f * p.y() + q.i);
+        const auto gradient = gradient_at(p);
         const auto length = gradient.length();
         if (!std::isfinite(length)) throw std::logic_error("Quadric normal must be finite");
         if (length == 0) return false;

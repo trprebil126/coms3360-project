@@ -4,8 +4,7 @@
 #include "rtweekend.h"
 
 class interval {
-  public:
-    double min;
+  public: double min;
     double max;
 
     interval() : min(infinity), max(-infinity) {}

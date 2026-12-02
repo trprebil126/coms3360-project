@@ -19,11 +19,9 @@ int main() {
     assert(field.noise(point3(2, -3, 5)) == 0);
     assert(field.turbulence(p, 0) == 0);
     assert(std::abs(field.turbulence(p, 1) - std::abs(value)) < 1e-12);
-    assert(std::abs(field.turbulence(p, 2) -
-                    std::abs(value + 0.5 * field.noise(2 * p))) < 1e-12);
+    assert(std::abs(field.turbulence(p, 2) - std::abs(value + 0.5 * field.noise(2 * p))) < 1e-12);
     assert(field.turbulence(p) >= 0);
-    assert(std::abs(field.noise(point3(-1 - 1e-8, 0.2, 0.4)) -
-                    field.noise(point3(-1 + 1e-8, 0.2, 0.4))) < 1e-6);
+    assert(std::abs(field.noise(point3(-1 - 1e-8, 0.2, 0.4)) - field.noise(point3(-1 + 1e-8, 0.2, 0.4))) < 1e-6);
     assert(std::isfinite(field.noise(point3(1e100, -1e100, 0))));
 
     bool rejected = false;

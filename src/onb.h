@@ -7,11 +7,10 @@
 #include <stdexcept>
 
 class onb {
-  public:
-    onb(const vec3& n) {
+  public: onb(const vec3& n) {
         const auto length = n.length();
         if (!(length > 0) || !std::isfinite(length)) {
-            throw std::invalid_argument("Basis normal must be nonzero and finite");
+            throw std::invalid_argument("normal must be nonzero and finite");
         }
         axis[2] = unit_vector(n);
         vec3 a = (std::fabs(axis[2].x()) > 0.9) ? vec3(0, 1, 0) : vec3(1, 0, 0);
@@ -28,8 +27,7 @@ class onb {
         return (v[0] * axis[0]) + (v[1] * axis[1]) + (v[2] * axis[2]);
     }
 
-  private:
-    vec3 axis[3];
+  private: vec3 axis[3];
 };
 
 #endif
