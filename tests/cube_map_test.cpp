@@ -16,7 +16,7 @@ class mirror_world : public hittable {
 
     bool hit(const ray& r, interval, hit_record& record) const override {
         if (calls++ == 0) {
-            record.point = point3(0, 0, 0);
+            record.p = point3(0, 0, 0);
             record.normal = -unit_vector(r.direction());
             record.mat = std::make_shared<metal>(color(1, 1, 1));
             return true;

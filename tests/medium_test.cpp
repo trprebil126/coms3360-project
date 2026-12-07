@@ -57,13 +57,13 @@ int main() {
     color attenuation;
     ray scattered;
     assert(sample_scatter(*hit.mat, through, hit, attenuation, scattered));
-    assert(attenuation.x() == 0 && attenuation.y() == 0 && attenuation.z() == hit.point.z());
+    assert(attenuation.x() == 0 && attenuation.y() == 0 && attenuation.z() == hit.p.z());
 
     hit.u = 0.25;
     hit.v = 0.75;
     isotropic phase(std::make_shared<position_texture>());
     assert(sample_scatter(phase, through, hit, attenuation, scattered));
-    assert(attenuation.x() == 0.25 && attenuation.y() == 0.75 && attenuation.z() == hit.point.z());
+    assert(attenuation.x() == 0.25 && attenuation.y() == 0.75 && attenuation.z() == hit.p.z());
     int positive = 0;
     hit.normal = vec3(0, 0, 1);
     for (int i = 0; i < 10000; ++i) {

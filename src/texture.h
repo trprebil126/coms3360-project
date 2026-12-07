@@ -14,7 +14,7 @@
 
 class texture {
   public: virtual ~texture() = default;
-    virtual color value(double u, double v, const point3& point) const = 0;
+    virtual color value(double u, double v, const point3& p) const = 0;
 };
 
 class solid_color : public texture {
@@ -39,16 +39,16 @@ class checker_texture : public texture {
     checker_texture(double scale, const color& even, const color& odd)
         : checker_texture(scale, std::make_shared<solid_color>(even), std::make_shared<solid_color>(odd)) {}
 
-    color value(double u, double v, const point3& point) const override {
+    color value(double u, double v, const point3& p) const override {
         bool is_odd = false;
         for (int i = 0; i < 3; ++i) {
-            const auto coordinate = point[i] / scale;
+            const auto coordinate = p[i] / scale;
             if (!std::isfinite(coordinate)) {
                 throw std::invalid_argument("Checker coordinates must be finite");
             }
             if (std::fmod(std::floor(coordinate), 2.0) != 0) is_odd = !is_odd;
         }
-        return (is_odd ? odd : even)->value(u, v, point);
+        return (is_odd ? odd : even)->value(u, v, p);
     }
 
   private: double scale;
@@ -81,8 +81,8 @@ class noise_texture : public texture {
         }
     }
 
-    color value(double, double, const point3& point) const override {
-        const auto phase = scale * point.z() + 10 * noise.turbulence(point);
+    color value(double, double, const point3& p) const override {
+        const auto phase = scale * p.z() + 10 * noise.turb(p);
         if (!std::isfinite(phase)) {
             throw std::invalid_argument("Noise texture phase must be finite");
         }

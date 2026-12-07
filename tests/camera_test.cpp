@@ -31,7 +31,7 @@ class always_hit_hittable : public hittable {
             return false;
         }
         record.t = 1.0;
-        record.point = r.at(record.t);
+        record.p = r.at(record.t);
         record.set_face_normal(r, vec3(0, 1, 0));
         record.mat = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
         return true;
@@ -47,7 +47,7 @@ class scatter_observer : public hittable {
     bool hit(const ray& r, interval, hit_record& record) const override {
         ++calls;
         if (calls % 2 == 1) {
-            record.point = point3(0, 0, 0);
+            record.p = point3(0, 0, 0);
             record.normal = vec3(0, 1, 0);
             record.mat = std::make_shared<lambertian>(color(0.5, 0.5, 0.5));
             return true;
@@ -67,7 +67,7 @@ class black_material_world : public hittable {
     bool hit(const ray&, interval, hit_record& record) const override {
         ++calls;
         if (calls % 2 == 0) return false;
-        record.point = point3(0, 0, 0);
+        record.p = point3(0, 0, 0);
         record.normal = vec3(0, 1, 0);
         record.mat = std::make_shared<lambertian>(color(0, 0, 0));
         return true;

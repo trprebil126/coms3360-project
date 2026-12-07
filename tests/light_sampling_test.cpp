@@ -18,7 +18,7 @@ class light_observer : public hittable {
         ++calls;
         if (calls % 2 == 1) {
             primary_time = r.time();
-            rec.point = point3(278, 500, 279.5);
+            rec.p = point3(278, 500, 279.5);
             rec.normal = vec3(0, 1, 0);
             rec.mat = surface;
         } else {
@@ -44,7 +44,7 @@ class specular_observer : public hittable {
         ++calls;
         if (calls % 2 == 1) {
             primary_time = r.time();
-            rec.point = point3(0, 0, 0);
+            rec.p = point3(0, 0, 0);
             rec.normal = -unit_vector(r.direction());
             rec.mat = std::make_shared<metal>(color(1, 1, 1));
         } else {
@@ -67,7 +67,7 @@ class mixture_observer : public hittable {
     bool hit(const ray& r, interval, hit_record& rec) const override {
         if (calls++ % 2 == 0) {
             primary_time = r.time();
-            rec.point = point3(278, 500, 279.5);
+            rec.p = point3(278, 500, 279.5);
             rec.normal = vec3(0, 1, 0);
             rec.mat = surface;
             return true;

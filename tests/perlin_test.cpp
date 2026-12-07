@@ -17,10 +17,10 @@ int main() {
     assert(std::abs(value - field.noise(p + vec3(0, 256, 0))) < 1e-12);
     assert(std::abs(value - field.noise(p + vec3(0, 0, 256))) < 1e-12);
     assert(field.noise(point3(2, -3, 5)) == 0);
-    assert(field.turbulence(p, 0) == 0);
-    assert(std::abs(field.turbulence(p, 1) - std::abs(value)) < 1e-12);
-    assert(std::abs(field.turbulence(p, 2) - std::abs(value + 0.5 * field.noise(2 * p))) < 1e-12);
-    assert(field.turbulence(p) >= 0);
+    assert(field.turb(p, 0) == 0);
+    assert(std::abs(field.turb(p, 1) - std::abs(value)) < 1e-12);
+    assert(std::abs(field.turb(p, 2) - std::abs(value + 0.5 * field.noise(2 * p))) < 1e-12);
+    assert(field.turb(p) >= 0);
     assert(std::abs(field.noise(point3(-1 - 1e-8, 0.2, 0.4)) - field.noise(point3(-1 + 1e-8, 0.2, 0.4))) < 1e-6);
     assert(std::isfinite(field.noise(point3(1e100, -1e100, 0))));
 
@@ -33,7 +33,7 @@ int main() {
     assert(rejected);
     rejected = false;
     try {
-        field.turbulence(p, -1);
+        field.turb(p, -1);
     } catch (const std::invalid_argument&) {
         rejected = true;
     }
@@ -62,6 +62,6 @@ int main() {
     color attenuation;
     ray scattered;
     assert(sample_scatter(*hit.mat, incoming, hit, attenuation, scattered));
-    assert((attenuation - texture->value(hit.u, hit.v, hit.point)).length_squared() == 0);
+    assert((attenuation - texture->value(hit.u, hit.v, hit.p)).length_squared() == 0);
     assert(scattered.time() == incoming.time());
 }

@@ -16,7 +16,12 @@ inline std::size_t obj_index(const std::string& text, std::size_t count) {
     if (result.ec != std::errc() || result.ptr != text.data() + text.size() || index == 0) {
         throw std::runtime_error("Invalid OBJ index");
     }
-    const auto resolved = index > 0 ? static_cast<long long>(index) - 1 : static_cast<long long>(count) + index;
+    long long resolved;
+    if (index > 0) {
+        resolved = static_cast<long long>(index) - 1;
+    } else {
+        resolved = static_cast<long long>(count) + index;
+    }
     if (resolved < 0 || static_cast<unsigned long long>(resolved) >= count) {
         throw std::runtime_error("OBJ index out of range");
     }
@@ -24,13 +29,15 @@ inline std::size_t obj_index(const std::string& text, std::size_t count) {
 }
 
 inline void parse_obj_corner(const std::string& corner, bool textured, std::size_t vertex_count, std::size_t uv_count,
-                             std::size_t& position, std::size_t& texcoord) {
+                             std::size_t& vertex_index, std::size_t& uv_index) {
     const auto slash = corner.find('/');
-    if ((slash != std::string::npos) != textured || (textured && corner.find('/', slash + 1) != std::string::npos)) {
+    const bool has_texture_index = slash != std::string::npos;
+    const bool has_extra_slash = textured && corner.find('/', slash + 1) != std::string::npos;
+    if (has_texture_index != textured || has_extra_slash) {
         throw std::runtime_error("Use vertex or vertex/texture indices for every corner");
     }
-    position = obj_index(corner.substr(0, slash), vertex_count);
-    if (textured) texcoord = obj_index(corner.substr(slash + 1), uv_count);
+    vertex_index = obj_index(corner.substr(0, slash), vertex_count);
+    if (textured) uv_index = obj_index(corner.substr(slash + 1), uv_count);
 }
 
 inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertices,
@@ -40,18 +47,18 @@ inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertic
     if (!(fields >> corners[0] >> corners[1] >> corners[2]) || (fields >> extra)) {
         throw std::runtime_error("Faces must have three vertices");
     }
-    std::size_t positions[3];
-    std::size_t texcoords[3] = {};
+    std::size_t vertex_indices[3];
+    std::size_t uv_indices[3] = {};
     const bool textured = corners[0].find('/') != std::string::npos;
     for (int i = 0; i < 3; ++i) {
-        parse_obj_corner(corners[i], textured, vertices.size(), uvs.size(), positions[i], texcoords[i]);
+        parse_obj_corner(corners[i], textured, vertices.size(), uvs.size(), vertex_indices[i], uv_indices[i]);
     }
     if (textured) {
-        triangles.add(std::make_shared<triangle>(vertices[positions[0]], vertices[positions[1]], vertices[positions[2]],
-            uvs[texcoords[0]], uvs[texcoords[1]], uvs[texcoords[2]], mat));
+        triangles.add(std::make_shared<triangle>(vertices[vertex_indices[0]], vertices[vertex_indices[1]],
+            vertices[vertex_indices[2]], uvs[uv_indices[0]], uvs[uv_indices[1]], uvs[uv_indices[2]], mat));
     } else {
         triangles.add(std::make_shared<triangle>(
-            vertices[positions[0]], vertices[positions[1]], vertices[positions[2]], mat));
+            vertices[vertex_indices[0]], vertices[vertex_indices[1]], vertices[vertex_indices[2]], mat));
     }
 }
 

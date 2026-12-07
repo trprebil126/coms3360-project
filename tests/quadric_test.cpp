@@ -1,7 +1,7 @@
 #include "../src/bvh.h"
 #include "../src/material.h"
 #include "../src/quadric.h"
-#include "../src/transform.h"
+#include "../src/hittable.h"
 
 #include <cassert>
 #include <cmath>
@@ -67,7 +67,7 @@ int main() {
 
     const translate moved(ellipsoid, vec3(3, 0, 0));
     assert(moved.hit(ray(point3(3, 0, 3), vec3(0, 0, -1)), forward, hit));
-    assert(hit.t == 2 && hit.point.x() == 3);
+    assert(hit.t == 2 && hit.p.x() == 3);
     hittable_list list;
     list.add(ellipsoid);
     list.add(std::make_shared<translate>(ellipsoid, vec3(3, 0, 0)));

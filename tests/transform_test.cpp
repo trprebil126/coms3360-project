@@ -2,7 +2,7 @@
 #include "../src/material.h"
 #include "../src/quad.h"
 #include "../src/sphere.h"
-#include "../src/transform.h"
+#include "../src/hittable.h"
 
 #include <cassert>
 #include <cmath>
@@ -28,7 +28,7 @@ int main() {
     const interval forward(0.001, infinity);
     assert(placed->hit(ray(point3(16, 3, 19), vec3(-1, 0, 0), 0.5), forward, hit));
     assert(std::abs(hit.t - 2) < 1e-12 && hit.front_face);
-    assert((hit.point - point3(14, 3, 19)).length() < 1e-12);
+    assert((hit.p - point3(14, 3, 19)).length() < 1e-12);
     assert((hit.normal - vec3(1, 0, 0)).length() < 1e-12);
     assert(hit.mat == mat);
     assert(std::abs(hit.u - 0.5) < 1e-12 && std::abs(hit.v - 1.0 / 3) < 1e-12);

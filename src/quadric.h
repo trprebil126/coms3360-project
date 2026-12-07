@@ -61,14 +61,16 @@ class quadric : public hittable {
         }
     }
 
-    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto coefficients = ray_coefficients(r);
-        const auto a = coefficients[0], b = coefficients[1], c = coefficients[2];
+        const auto a = coefficients.a;
+        const auto b = coefficients.b;
+        const auto c = coefficients.c;
         if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c)) {
             throw std::logic_error("Quadric intersection coefficients must be finite");
         }
         if (a == 0) {
-            return b != 0 && try_root(-c / b, r, ray_t, record);
+            return b != 0 && try_root(-c / b, r, ray_t, rec);
         }
         const auto discriminant = b * b - 4 * a * c;
         if (!std::isfinite(discriminant)) {
@@ -76,17 +78,23 @@ class quadric : public hittable {
         }
         if (discriminant < 0) return false;
         const auto root = std::sqrt(discriminant);
-        const auto stable = -0.5 * (b + std::copysign(root, b));
-        if (stable == 0) return try_root(-b / (2 * a), r, ray_t, record);
-        auto first = stable / a;
-        auto second = c / stable;
-        if (first > second) std::swap(first, second);
-        return try_root(first, r, ray_t, record) || try_root(second, r, ray_t, record);
+        // This form avoids losing precision when b and the square root are close.
+        const auto stable_root = -0.5 * (b + std::copysign(root, b));
+        if (stable_root == 0) return try_root(-b / (2 * a), r, ray_t, rec);
+        auto first_root = stable_root / a;
+        auto second_root = c / stable_root;
+        if (first_root > second_root) std::swap(first_root, second_root);
+        return try_root(first_root, r, ray_t, rec) || try_root(second_root, r, ray_t, rec);
     }
 
     aabb bounding_box() const override { return bbox; }
 
-  private: std::array<double, 3> ray_coefficients(const ray& r) const {
+  private:
+    struct ray_equation {
+        double a, b, c;
+    };
+
+    ray_equation ray_coefficients(const ray& r) const {
         const auto& p = r.origin();
         const auto& v = r.direction();
         const auto a = quadratic(v);
@@ -108,22 +116,22 @@ class quadric : public hittable {
                     2 * q.c * p.z() + q.e * p.x() + q.f * p.y() + q.i);
     }
 
-    bool try_root(double t, const ray& r, interval ray_t, hit_record& record) const {
+    bool try_root(double t, const ray& r, interval ray_t, hit_record& rec) const {
         if (!std::isfinite(t) || !ray_t.contains(t)) return false;
         const auto p = r.at(t);
         for (int axis = 0; axis < 3; ++axis) {
-            if (!std::isfinite(p[axis]) || !bbox.axis(axis).contains(p[axis])) return false;
+            if (!std::isfinite(p[axis]) || !bbox.axis_interval(axis).contains(p[axis])) return false;
         }
         const auto gradient = gradient_at(p);
         const auto length = gradient.length();
         if (!std::isfinite(length)) throw std::logic_error("Quadric normal must be finite");
         if (length == 0) return false;
-        record.t = t;
-        record.point = p;
-        record.mat = mat;
-        record.u = 0;
-        record.v = 0;
-        record.set_face_normal(r, gradient / length);
+        rec.t = t;
+        rec.p = p;
+        rec.mat = mat;
+        rec.u = 0;
+        rec.v = 0;
+        rec.set_face_normal(r, gradient / length);
         return true;
     }
 

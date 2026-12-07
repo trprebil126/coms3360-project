@@ -42,7 +42,7 @@ class mixed_scatter_material : public material {
         srec.skip_pdf = (pdf_count == specular_count);
         if (srec.skip_pdf) {
             ++specular_count;
-            srec.skip_pdf_ray = ray(rec.point, vec3(0, 1, 0), incoming.time());
+            srec.skip_pdf_ray = ray(rec.p, vec3(0, 1, 0), incoming.time());
         } else {
             ++pdf_count;
             srec.pdf_ptr = std::make_shared<fixed_direction_pdf>(0.25);
@@ -62,7 +62,7 @@ class one_bounce_world : public hittable {
   public: explicit one_bounce_world(std::shared_ptr<material> mat) : mat(std::move(mat)) {}
     bool hit(const ray&, interval, hit_record& rec) const override {
         if (calls++ % 2 != 0) return false;
-        rec.point = point3(0, 0, 0);
+        rec.p = point3(0, 0, 0);
         rec.normal = vec3(0, 1, 0);
         rec.mat = mat;
         return true;
@@ -79,12 +79,12 @@ int main() {
     scatter_record diffuse_scatter;
     assert(diffuse.scatter(incoming, rec, diffuse_scatter));
     assert(!diffuse_scatter.skip_pdf && diffuse_scatter.pdf_ptr);
-    assert(std::abs(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, 2, 0))) - 1 / pi) < 1e-12);
-    assert(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(1, 0, 0))) == 0);
-    assert(diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, -1, 0))) == 0);
+    assert(std::abs(diffuse.scattering_pdf(incoming, rec, ray(rec.p, vec3(0, 2, 0))) - 1 / pi) < 1e-12);
+    assert(diffuse.scattering_pdf(incoming, rec, ray(rec.p, vec3(1, 0, 0))) == 0);
+    assert(diffuse.scattering_pdf(incoming, rec, ray(rec.p, vec3(0, -1, 0))) == 0);
     assert(std::abs(diffuse_scatter.pdf_ptr->value(vec3(0, 1, 0)) - 1 / pi) < 1e-12);
     bool rejected = false;
-    try { diffuse.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, 0, 0))); }
+    try { diffuse.scattering_pdf(incoming, rec, ray(rec.p, vec3(0, 0, 0))); }
     catch (const std::invalid_argument&) { rejected = true; }
     assert(rejected);
 
@@ -107,14 +107,14 @@ int main() {
     assert(cosine_sum / 20000 > 0.48 && cosine_sum / 20000 < 0.52);
 
     uniform_diffuse uniform_material(std::make_shared<coordinate_texture>());
-    rec.point = point3(1, 2, 0.5);
+    rec.p = point3(1, 2, 0.5);
     rec.u = 0.2;
     rec.v = 0.4;
     const ray timed_incoming(point3(0, 0, 0), vec3(0, -1, 0), 0.37);
     cosine_sum = 0;
     for (int i = 0; i < 20000; ++i) {
         assert(sample_scatter(uniform_material, timed_incoming, rec, attenuation, scattered));
-        assert((scattered.origin() - rec.point).length_squared() == 0);
+        assert((scattered.origin() - rec.p).length_squared() == 0);
         assert(scattered.time() == 0.37);
         assert(attenuation.x() == 0.2 && attenuation.y() == 0.4 && attenuation.z() == 0.5);
         assert(std::abs(scattered.direction().length() - 1) < 1e-12);
@@ -125,11 +125,11 @@ int main() {
         cosine_sum += scattered.direction().y();
     }
     assert(cosine_sum / 20000 > 0.48 && cosine_sum / 20000 < 0.52);
-    assert(uniform_material.scattering_pdf(incoming, rec, ray(rec.point, vec3(0, -1, 0))) == 0);
-    const ray oblique(rec.point, vec3(std::sqrt(3.0), 1, 0));
+    assert(uniform_material.scattering_pdf(incoming, rec, ray(rec.p, vec3(0, -1, 0))) == 0);
+    const ray oblique(rec.p, vec3(std::sqrt(3.0), 1, 0));
     assert(std::abs(uniform_material.scattering_pdf(incoming, rec, oblique) - 1 / (2 * pi)) < 1e-12);
     assert(std::abs(diffuse.scattering_pdf(incoming, rec, oblique) - 0.5 / pi) < 1e-12);
-    const ray normal(rec.point, vec3(0, 1, 0));
+    const ray normal(rec.p, vec3(0, 1, 0));
     assert(diffuse.scattering_pdf(incoming, rec, normal)
            > uniform_material.scattering_pdf(incoming, rec, normal));
     rejected = false;

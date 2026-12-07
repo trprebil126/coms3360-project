@@ -2,7 +2,7 @@
 #include "../src/bvh.h"
 #include "../src/material.h"
 #include "../src/triangle.h"
-#include "../src/transform.h"
+#include "../src/hittable.h"
 
 #include <cassert>
 #include <cmath>
@@ -24,7 +24,7 @@ int main() {
     assert(std::abs(hit.u - 0.3) < 1e-12 && std::abs(hit.v - 0.4) < 1e-12);
     scatter_record scattered;
     assert(hit.mat->scatter(front, hit, scattered));
-    assert((scattered.attenuation - image->value(0.3, 0.4, hit.point)).length_squared() == 0);
+    assert((scattered.attenuation - image->value(0.3, 0.4, hit.p)).length_squared() == 0);
     assert(tri->hit(ray(point3(0.5, 0.5, -4), vec3(0, 0, 1)), forward, hit));
     assert(!hit.front_face && hit.normal.z() == -1);
     assert(std::abs(hit.u - 0.3) < 1e-12 && std::abs(hit.v - 0.4) < 1e-12);

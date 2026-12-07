@@ -1,7 +1,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "../src/material.h"
 #include "../src/mesh.h"
-#include "../src/transform.h"
+#include "../src/hittable.h"
 
 #include <cassert>
 #include <cmath>
@@ -29,7 +29,7 @@ int main() {
     assert(std::abs(hit.u - 0.25) < 1e-12 && std::abs(hit.v - 0.75) < 1e-12);
     scatter_record scattered;
     assert(hit.mat->scatter(r, hit, scattered));
-    assert((scattered.attenuation - texture->value(0.25, 0.75, hit.point)).length_squared() == 0);
+    assert((scattered.attenuation - texture->value(0.25, 0.75, hit.p)).length_squared() == 0);
     assert(!mesh.hit(ray(point3(3, 3, 0), vec3(0, 0, -1)), interval(0.001, infinity), hit));
     const translate moved(std::make_shared<bvh_node>(list), vec3(3, 0, 0));
     assert(moved.hit(ray(point3(3.5, 1.5, 0), vec3(0, 0, -1)), interval(0.001, infinity), hit));

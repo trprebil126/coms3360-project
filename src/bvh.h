@@ -17,11 +17,11 @@ class bvh_node : public hittable {
         build(objects, 0, objects.size());
     }
 
-    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         // Moving-sphere bounds cover the shutter interval only.
         if (r.time() >= 0 && r.time() <= 1 && !bounds.hit(r, ray_t)) return false;
-        const bool hit_left = left->hit(r, ray_t, record);
-        const bool hit_right = right && right->hit(r, interval(ray_t.min, hit_left ? record.t : ray_t.max), record);
+        const bool hit_left = left->hit(r, ray_t, rec);
+        const bool hit_right = right && right->hit(r, interval(ray_t.min, hit_left ? rec.t : ray_t.max), rec);
         return hit_left || hit_right;
     }
 
@@ -45,7 +45,7 @@ class bvh_node : public hittable {
         auto middle = begin + span / 2;
         auto finish = objects.begin() + end;
         std::nth_element(begin, middle, finish, [axis](const auto& a, const auto& b) {
-            return a->bounding_box().axis(axis).min < b->bounding_box().axis(axis).min;
+            return a->bounding_box().axis_interval(axis).min < b->bounding_box().axis_interval(axis).min;
         });
         if (span == 2) {
             left = objects[start];

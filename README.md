@@ -15,7 +15,10 @@ load images must define `STB_IMAGE_IMPLEMENTATION` in exactly one source file
 before including `texture.h`.
 
 Scene definitions are in `src/scenes.h`; choose which to render in `src/main.cpp`.
-Object transforms (`translate` and `rotate_y`) are defined in `src/transform.h`.
+Object transforms (`translate` and `rotate_y`) are defined in `src/hittable.h`.
+The core camera, hittables, materials, textures, and PDFs follow the book series'
+header-based organization. Project-specific features such as parallel rendering,
+meshes, quadrics, and cube maps remain in their own headers.
 The camera renders with one thread by default. Set `cam.thread_count` to a
 positive number to render rows in parallel; the cube-map and Cornell scenes use
 four threads. Threads share the scene, so custom objects and materials must be
@@ -49,8 +52,10 @@ including normals and material files, are not supported. Triangulate models
 and export without normals or materials before loading. A single material is
 provided by the scene, and the mesh uses a BVH.
 
-The active `cube_map_scene()` demonstrates a cube-map background with a
-textured pyramid, checkerboard ground, and metal, glass, and diffuse spheres.
+The active `snowman_scene()` renders a snowman with a hat, carrot nose, scarf,
+coal details, and twig arms in a snowy setting. The `cube_map_scene()`
+demonstrates a cube-map background with a textured pyramid, checkerboard
+ground, and metal, glass, and diffuse spheres.
 The six small, colored sample images in `assets/cube_map` make the faces easy
 to distinguish. Replace them with six matching square images for a detailed
 environment. Pass filenames in +X, -X, +Y, -Y, +Z, -Z order to `cube_map`.

@@ -43,7 +43,7 @@ class triangle : public hittable {
         }
     }
 
-    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto direction_length = r.direction().length();
         if (!(direction_length > 0) || !std::isfinite(direction_length)) return false;
         const auto denom = dot(normal, r.direction());
@@ -58,12 +58,12 @@ class triangle : public hittable {
         if (!(beta >= 0 && gamma >= 0 && beta + gamma <= 1)) return false;
 
         const auto alpha = 1 - beta - gamma;
-        record.u = alpha * ta[0] + beta * tb[0] + gamma * tc[0];
-        record.v = alpha * ta[1] + beta * tb[1] + gamma * tc[1];
-        record.t = t;
-        record.point = point;
-        record.mat = mat;
-        record.set_face_normal(r, normal);
+        rec.u = alpha * ta[0] + beta * tb[0] + gamma * tc[0];
+        rec.v = alpha * ta[1] + beta * tb[1] + gamma * tc[1];
+        rec.t = t;
+        rec.p = point;
+        rec.mat = mat;
+        rec.set_face_normal(r, normal);
         return true;
     }
 

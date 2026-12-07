@@ -64,7 +64,7 @@ int main() {
     auto nested = std::make_shared<checker_texture>(1, coordinate, constant);
     lambertian diffuse(nested);
     hit_record record;
-    record.point = point3(0.1, 0.1, 0.4);
+    record.p = point3(0.1, 0.1, 0.4);
     record.normal = vec3(0, 1, 0);
     record.u = 0.25;
     record.v = 0.75;
@@ -73,7 +73,7 @@ int main() {
     assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0), 0.4), record, attenuation, scattered));
     assert((attenuation - color(0.25, 0.75, 0.4)).length_squared() == 0);
     assert(scattered.time() == 0.4);
-    record.point = point3(1.1, 0.1, 0.4);
+    record.p = point3(1.1, 0.1, 0.4);
     assert(sample_scatter(diffuse, ray(point3(0, 0, 0), vec3(0, -1, 0)), record, attenuation, scattered));
     assert((attenuation - white).length_squared() == 0);
 

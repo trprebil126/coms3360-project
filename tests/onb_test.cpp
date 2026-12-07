@@ -34,7 +34,7 @@ int main() {
     double y_sum = 0;
     lambertian diffuse(color(0.25, 0.5, 0.75));
     hit_record rec;
-    rec.point = point3(1, 2, 3);
+    rec.p = point3(1, 2, 3);
     rec.normal = unit_vector(vec3(1, 2, 3));
     const ray incoming(point3(0, 0, 0), vec3(0, -1, 0), 0.37);
     color attenuation;
@@ -49,7 +49,7 @@ int main() {
         assert(sample_scatter(diffuse, incoming, rec, attenuation, scattered));
         assert(std::abs(scattered.direction().length() - 1) < 1e-12);
         assert(scattered.time() == incoming.time());
-        assert((scattered.origin() - rec.point).length_squared() == 0);
+        assert((scattered.origin() - rec.p).length_squared() == 0);
         assert((attenuation - color(0.25, 0.5, 0.75)).length_squared() == 0);
         const auto cosine = dot(rec.normal, scattered.direction());
         assert(cosine >= -1e-12);

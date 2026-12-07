@@ -11,7 +11,6 @@
 #include "quad.h"
 #include "quadric.h"
 #include "sphere.h"
-#include "transform.h"
 #include "triangle.h"
 
 #include <memory>
@@ -68,6 +67,65 @@ inline void cube_map_scene() {
     cam.lookat = point3(0, 0.7, 0);
     cam.skybox = std::make_shared<cube_map>(std::array<std::string, 6>{
         "assets/cube_map/pos_x.pnm", "assets/cube_map/neg_x.pnm", "assets/cube_map/pos_y.pnm", "assets/cube_map/neg_y.pnm", "assets/cube_map/pos_z.pnm", "assets/cube_map/neg_z.pnm"});
+    cam.render(world);
+}
+
+inline void snowman_scene() {
+    hittable_list world;
+    auto snow = std::make_shared<lambertian>(color(0.88, 0.93, 1.0));
+    auto ground = std::make_shared<lambertian>(color(0.82, 0.9, 1.0));
+    auto coal = std::make_shared<lambertian>(color(0.025, 0.035, 0.05));
+    auto scarf = std::make_shared<lambertian>(color(0.72, 0.08, 0.12));
+    auto carrot = std::make_shared<lambertian>(color(1.0, 0.32, 0.04));
+    auto twigs = std::make_shared<lambertian>(color(0.22, 0.1, 0.045));
+    auto hat = std::make_shared<lambertian>(color(0.035, 0.045, 0.07));
+
+    world.add(std::make_shared<sphere>(point3(0, -1000, 0), 1000, ground));
+    world.add(std::make_shared<sphere>(point3(0, 0.95, 0), 0.95, snow));
+    world.add(std::make_shared<sphere>(point3(0, 2.35, 0), 0.72, snow));
+    world.add(std::make_shared<sphere>(point3(0, 3.38, 0), 0.5, snow));
+
+    auto scarf_band = std::make_shared<quadric>(cylinder_coefficients(0.67),
+        point3(-0.67, 0, -0.67), point3(0.67, 0.16, 0.67), scarf);
+    world.add(std::make_shared<translate>(scarf_band, vec3(0, 2.9, 0)));
+
+    auto hat_brim = std::make_shared<quadric>(cylinder_coefficients(0.62),
+        point3(-0.62, 0, -0.62), point3(0.62, 0.12, 0.62), hat);
+    world.add(std::make_shared<translate>(hat_brim, vec3(0, 3.78, 0)));
+    auto hat_crown = std::make_shared<quadric>(cylinder_coefficients(0.38),
+        point3(-0.38, 0, -0.38), point3(0.38, 0.72, 0.38), hat);
+    world.add(std::make_shared<translate>(hat_crown, vec3(0, 3.86, 0)));
+
+    world.add(std::make_shared<sphere>(point3(-0.17, 3.46, 0.46), 0.065, coal));
+    world.add(std::make_shared<sphere>(point3(0.17, 3.46, 0.46), 0.065, coal));
+    auto nose = std::make_shared<quadric>(ellipsoid_coefficients(vec3(0.11, 0.1, 0.36)),
+        point3(-0.11, -0.1, -0.36), point3(0.11, 0.1, 0.36), carrot);
+    world.add(std::make_shared<translate>(nose, vec3(0, 3.34, 0.55)));
+
+    for (const auto y : {2.65, 2.35, 2.05}) {
+        world.add(std::make_shared<sphere>(point3(0, y, 0.69), 0.075, coal));
+    }
+
+    auto left_arm = std::make_shared<quadric>(ellipsoid_coefficients(vec3(0.72, 0.085, 0.09)),
+        point3(-0.72, -0.085, -0.09), point3(0.72, 0.085, 0.09), twigs);
+    world.add(std::make_shared<translate>(std::make_shared<rotate_y>(left_arm, -18), vec3(-0.9, 2.63, 0)));
+    auto right_arm = std::make_shared<quadric>(ellipsoid_coefficients(vec3(0.72, 0.085, 0.09)),
+        point3(-0.72, -0.085, -0.09), point3(0.72, 0.085, 0.09), twigs);
+    world.add(std::make_shared<translate>(std::make_shared<rotate_y>(right_arm, 18), vec3(0.9, 2.63, 0)));
+
+    auto light = std::make_shared<diffuse_light>(color(7, 7, 7));
+    world.add(std::make_shared<quad>(point3(-3, 6, 2), vec3(6, 0, 0), vec3(0, 0, -5), light));
+
+    camera cam;
+    cam.aspect_ratio = 16.0 / 9.0;
+    cam.image_width = 600;
+    cam.samples_per_pixel = 400;
+    cam.max_depth = 20;
+    cam.thread_count = 4;
+    cam.background = color(0.58, 0.75, 0.92);
+    cam.vfov = 35;
+    cam.lookfrom = point3(4.5, 4.2, 10);
+    cam.lookat = point3(0, 2.25, 0);
     cam.render(world);
 }
 

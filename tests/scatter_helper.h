@@ -16,7 +16,7 @@ inline bool sample_scatter(const material& mat, const ray& incoming, const hit_r
         scattered = srec.skip_pdf_ray;
     } else {
         assert(srec.pdf_ptr);
-        scattered = ray(hit.point, srec.pdf_ptr->generate(), incoming.time());
+        scattered = ray(hit.p, srec.pdf_ptr->generate(), incoming.time());
     }
     return scattered_ok;
 }

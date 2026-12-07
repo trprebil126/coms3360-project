@@ -23,7 +23,7 @@ class sphere : public hittable {
         }
     }
 
-    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto current_center = center.at(r.time());
         auto oc = r.origin() - current_center;
         auto a = r.direction().length_squared();
@@ -47,12 +47,12 @@ class sphere : public hittable {
             }
         }
 
-        record.t = t;
-        record.point = r.at(t);
-        record.mat = mat;
-        auto outward_normal = (record.point - current_center) / radius;
-        get_sphere_uv(outward_normal, record.u, record.v);
-        record.set_face_normal(r, outward_normal);
+        rec.t = t;
+        rec.p = r.at(t);
+        rec.mat = mat;
+        auto outward_normal = (rec.p - current_center) / radius;
+        get_sphere_uv(outward_normal, rec.u, rec.v);
+        rec.set_face_normal(r, outward_normal);
         return true;
     }
 

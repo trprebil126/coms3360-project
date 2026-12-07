@@ -49,7 +49,7 @@ class perlin {
         return result;
     }
 
-    double turbulence(const point3& point, int depth = 7) const {
+    double turb(const point3& point, int depth = 7) const {
         if (depth < 0) throw std::invalid_argument("Noise depth can't be negative");
         double result = 0;
         double weight = 1;

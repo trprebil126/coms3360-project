@@ -9,7 +9,7 @@
 int main() {
     lambertian diffuse(color(0.2, 0.4, 0.6));
     hit_record record;
-    record.point = point3(1, 2, 3);
+    record.p = point3(1, 2, 3);
     record.normal = vec3(0, 1, 0);
     ray scattered;
     color attenuation;

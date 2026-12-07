@@ -19,7 +19,7 @@ class aabb {
             
           }
 
-    const interval& axis(int index) const {
+    const interval& axis_interval(int index) const {
         return index == 0 ? x : (index == 1 ? y : z);
     }
 
@@ -31,7 +31,7 @@ class aabb {
     bool hit(const ray& r, interval ray_t) const {
         if (ray_t.max < ray_t.min) return false;
         for (int i = 0; i < 3; ++i) {
-            const auto& slab = axis(i);
+            const auto& slab = axis_interval(i);
             if (slab.min > slab.max) return false;
             const auto direction = r.direction()[i];
             const auto origin = r.origin()[i];

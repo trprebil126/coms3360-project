@@ -2,5 +2,5 @@
 #include "scenes.h"
 
 int main() {
-    cube_map_scene();
+    snowman_scene();
 }

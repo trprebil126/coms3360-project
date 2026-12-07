@@ -165,8 +165,8 @@ class camera {
         const vec3 viewport_v = -viewport_height * v;
         pixel_delta_u = viewport_u / image_width;
         pixel_delta_v = viewport_v / image_height;
-        const auto upper_left = center - focus_dist * w - viewport_u / 2 - viewport_v / 2;
-        pixel00_loc = upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
+        const auto viewport_upper_left = center - focus_dist * w - viewport_u / 2 - viewport_v / 2;
+        pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
         defocus_disk_u = defocus_radius * u;
         defocus_disk_v = defocus_radius * v;
     }
@@ -188,21 +188,21 @@ class camera {
         return ray(origin, pixel_sample - origin, random_double());
     }
 
-    bool sample_scattering(const ray& incoming, const hit_record& record,
+    bool sample_scattering(const ray& incoming, const hit_record& rec,
                            const scatter_record& srec, const hittable* lights,
                            ray& scattered, double& pdf_value) const {
         if (mixture_sampling) {
-            auto light_pdf = std::make_shared<hittable_pdf>(*lights, record.point);
+            auto light_pdf = std::make_shared<hittable_pdf>(*lights, rec.p);
             mixture_pdf mixed_pdf(light_pdf, srec.pdf_ptr);
-            scattered = ray(record.point, mixed_pdf.generate(), incoming.time());
+            scattered = ray(rec.p, mixed_pdf.generate(), incoming.time());
             pdf_value = mixed_pdf.value(scattered.direction());
         } else if (lights) {
-            hittable_pdf light_pdf(*lights, record.point);
-            scattered = ray(record.point, light_pdf.generate(), incoming.time());
+            hittable_pdf light_pdf(*lights, rec.p);
+            scattered = ray(rec.p, light_pdf.generate(), incoming.time());
             pdf_value = light_pdf.value(scattered.direction());
         } else if (light_only_sampling) {
             auto on_light = point3(random_double(213, 343), 554, random_double(227, 332));
-            auto to_light = on_light - record.point;
+            auto to_light = on_light - rec.p;
             auto distance_squared = to_light.length_squared();
             if (!std::isfinite(distance_squared)) {
                 throw std::logic_error("Light sampling distance must be finite");
@@ -213,9 +213,9 @@ class camera {
             const auto light_cosine = std::fabs(to_light.y());
             if (light_cosine < 0.000001) return false;
             pdf_value = distance_squared / (light_cosine * light_area);
-            scattered = ray(record.point, to_light, incoming.time());
+            scattered = ray(rec.p, to_light, incoming.time());
         } else {
-            scattered = ray(record.point, srec.pdf_ptr->generate(), incoming.time());
+            scattered = ray(rec.p, srec.pdf_ptr->generate(), incoming.time());
             pdf_value = srec.pdf_ptr->value(scattered.direction());
         }
         return true;
@@ -226,22 +226,22 @@ class camera {
             return color(0, 0, 0);
         }
 
-        hit_record record;
-        if (world.hit(r, interval(0.001, infinity), record)) {
-            if (!record.mat) {
+        hit_record rec;
+        if (world.hit(r, interval(0.001, infinity), rec)) {
+            if (!rec.mat) {
                 throw std::logic_error("Hit record has no material");
             }
             scatter_record srec;
-            const auto emitted = record.mat->emitted(r, record, record.u, record.v, record.point);
-            if (!record.mat->scatter(r, record, srec)) return emitted;
+            const auto emitted = rec.mat->emitted(r, rec, rec.u, rec.v, rec.p);
+            if (!rec.mat->scatter(r, rec, srec)) return emitted;
             if (srec.skip_pdf) {
                 return emitted + srec.attenuation * ray_color(srec.skip_pdf_ray, depth - 1, world, lights);
             }
             if (!srec.pdf_ptr) throw std::logic_error("Scattering PDF is missing");
             ray scattered;
             double pdf_value;
-            if (!sample_scattering(r, record, srec, lights, scattered, pdf_value)) return emitted;
-            const auto scattering_pdf = record.mat->scattering_pdf(r, record, scattered);
+            if (!sample_scattering(r, rec, srec, lights, scattered, pdf_value)) return emitted;
+            const auto scattering_pdf = rec.mat->scattering_pdf(r, rec, scattered);
             if (!std::isfinite(scattering_pdf) || scattering_pdf < 0) {
                 throw std::logic_error("Scattering PDF must be nonnegative and finite");
             }

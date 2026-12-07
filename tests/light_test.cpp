@@ -21,7 +21,7 @@ class glowing_scatter : public material {
     bool scatter(const ray& incoming, const hit_record& record, scatter_record& srec) const override {
         srec.attenuation = color(0.5, 0.5, 0.5);
         srec.skip_pdf = true;
-        srec.skip_pdf_ray = ray(record.point, vec3(0, 1, 0), incoming.time());
+        srec.skip_pdf_ray = ray(record.p, vec3(0, 1, 0), incoming.time());
         return true;
     }
 };
@@ -31,7 +31,7 @@ class one_hit : public hittable {
 
     bool hit(const ray& r, interval, hit_record& record) const override {
         if (calls++ > 0) return false;
-        record.point = r.at(1);
+        record.p = r.at(1);
         record.u = 0.25;
         record.v = 0.75;
         record.front_face = true;
@@ -66,11 +66,11 @@ int main() {
     const ray from_below(point3(278, 500, 279), vec3(0, 1, 0));
     assert(ceiling.hit(from_below, interval(0.001, infinity), hit));
     assert(hit.front_face);
-    assert((hit.mat->emitted(from_below, hit, hit.u, hit.v, hit.point) - color(4, 2, 1)).length_squared() == 0);
+    assert((hit.mat->emitted(from_below, hit, hit.u, hit.v, hit.p) - color(4, 2, 1)).length_squared() == 0);
     const ray from_above(point3(278, 555, 279), vec3(0, -1, 0));
     assert(ceiling.hit(from_above, interval(0.001, infinity), hit));
     assert(!hit.front_face);
-    assert(hit.mat->emitted(from_above, hit, hit.u, hit.v, hit.point).length_squared() == 0);
+    assert(hit.mat->emitted(from_above, hit, hit.u, hit.v, hit.p).length_squared() == 0);
 
     quad panel(point3(-10, -10, 0), vec3(20, 0, 0), vec3(0, 20, 0),
                std::make_shared<diffuse_light>(color(1, 0, 0), true));

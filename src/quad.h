@@ -39,7 +39,7 @@ class quad : public hittable {
         bbox = aabb(aabb(Q, opposite), aabb(vertex_u, vertex_v));
     }
 
-    bool hit(const ray& r, interval ray_t, hit_record& record) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto denom = dot(normal, r.direction());
         if (std::fabs(denom) < 1e-8) return false;
         const auto t = (D - dot(normal, r.origin())) / denom;
@@ -51,12 +51,12 @@ class quad : public hittable {
         const auto beta = dot(w, cross(u, planar));
         if (!interval(0, 1).contains(alpha) || !interval(0, 1).contains(beta)) return false;
 
-        record.u = alpha;
-        record.v = beta;
-        record.t = t;
-        record.point = intersection;
-        record.mat = mat;
-        record.set_face_normal(r, normal);
+        rec.u = alpha;
+        rec.v = beta;
+        rec.t = t;
+        rec.p = intersection;
+        rec.mat = mat;
+        rec.set_face_normal(r, normal);
         return true;
     }
 
