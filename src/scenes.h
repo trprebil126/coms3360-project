@@ -123,25 +123,55 @@ inline void snowman_scene() {
     rocks.add(std::make_shared<sphere>(point3(3.2, 0.3, -3.5), 0.4, rock));
     world.add(std::make_shared<bvh_node>(rocks));
 
-    auto cloud = std::make_shared<sphere>(point3(-3.5, 4.5, -5), 1.1, snow);
-    world.add(std::make_shared<constant_medium>(cloud, 1.0, color(0.95, 0.97, 1.0)));
-    auto cloud2 = std::make_shared<sphere>(point3(3, 5, -5), 1.1, snow);
-    world.add(std::make_shared<constant_medium>(cloud2, 1.0, color(0.95, 0.97, 1.0)));
+    auto moon = std::make_shared<diffuse_light>(color(0.8, 0.85, 1.0));
+    world.add(std::make_shared<sphere>(point3(1.5, 5.2, -9), 0.8, moon));
 
-    auto light = std::make_shared<diffuse_light>(color(7, 7, 7));
-    world.add(std::make_shared<quad>(point3(-3, 6, 2), vec3(6, 0, 0), vec3(0, 0, -5), light));
+    auto tree_texture = std::make_shared<image_texture>("assets/handpainted-pine-tree/textures/PineTree_001.png");
+    auto tree_material = std::make_shared<lambertian>(tree_texture);
+    auto tree = load_obj("assets/handpainted-pine-tree/tree.obj", tree_material);
+    world.add(std::make_shared<translate>(tree, vec3(-6.6, 0, -3.0)));
+    world.add(std::make_shared<translate>(tree, vec3(-4.8, 0, -4.0)));
+    world.add(std::make_shared<translate>(tree, vec3(3.0, 0, -5.5)));
+
+    auto creeper_texture = std::make_shared<image_texture>("assets/minecraft-creeper/textures/gltf_embedded_0.png");
+    auto creeper_material = std::make_shared<lambertian>(creeper_texture);
+    auto creeper = load_obj("assets/minecraft-creeper/creeper.obj", creeper_material);
+    world.add(std::make_shared<translate>(std::make_shared<rotate_y>(creeper, 180), vec3(2.2, 0, -2.4)));
+
+    hittable_list flakes;
+    for (int i = 0; i < 100; ++i) {
+        point3 position(random_double(-6, 6), random_double(0.3, 5.5), random_double(-1, 5));
+        flakes.add(std::make_shared<sphere>(position, random_double(0.02, 0.045), snow));
+    }
+    world.add(std::make_shared<bvh_node>(flakes));
+
+    auto torch_texture = std::make_shared<image_texture>("assets/minecraft-torch/textures/Diffuse.png");
+    auto torch_material = std::make_shared<lambertian>(torch_texture);
+    auto torch = load_obj("assets/minecraft-torch/torch.obj", torch_material);
+    world.add(std::make_shared<translate>(torch, vec3(1.65, 0.624303, 1.35)));
+    auto torch_light = std::make_shared<diffuse_light>(color(100, 55, 22));
+    auto light = std::make_shared<sphere>(point3(1.65, 1.36, 1.35), 0.16, torch_light);
+    world.add(light);
+
+    auto smoke1 = std::make_shared<sphere>(point3(1.7, 1.68, 1.35), 0.18, snow);
+    auto smoke2 = std::make_shared<sphere>(point3(1.8, 1.96, 1.35), 0.23, snow);
+    auto smoke3 = std::make_shared<sphere>(point3(1.95, 2.26, 1.35), 0.28, snow);
+    world.add(std::make_shared<constant_medium>(smoke1, 1.3, color(0.45, 0.45, 0.45)));
+    world.add(std::make_shared<constant_medium>(smoke2, 1.0, color(0.45, 0.45, 0.45)));
+    world.add(std::make_shared<constant_medium>(smoke3, 0.7, color(0.45, 0.45, 0.45)));
 
     camera cam;
     cam.aspect_ratio = 16.0 / 9.0;
     cam.image_width = 600;
-    cam.samples_per_pixel = 400;
+    cam.samples_per_pixel = 1500;
     cam.max_depth = 20;
     cam.thread_count = 4;
-    cam.background = color(0.58, 0.75, 0.92);
+    cam.background = color(0.012, 0.02, 0.055);
+    cam.mixture_sampling = true;
     cam.vfov = 35;
     cam.lookfrom = point3(4.5, 4.2, 10);
     cam.lookat = point3(0, 2.25, 0);
-    cam.render(world);
+    cam.render(world, *light);
 }
 
 inline void mesh_scene() {

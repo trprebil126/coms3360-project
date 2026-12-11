@@ -37,6 +37,7 @@ class triangle : public hittable {
             throw std::invalid_argument("Triangle area must be positive and finite");
         }
         normal = n / std::sqrt(length_squared);
+        // w helps calculate the coordinates in hit().
         w = n / length_squared;
         if (!std::isfinite(w.x()) || !std::isfinite(w.y()) || !std::isfinite(w.z())) {
             throw std::invalid_argument("Triangle geometry must be finite");
@@ -46,6 +47,7 @@ class triangle : public hittable {
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto direction_length = r.direction().length();
         if (!(direction_length > 0) || !std::isfinite(direction_length)) return false;
+        // First find where the ray hits the triangle's plane.
         const auto denom = dot(normal, r.direction());
         if (std::fabs(denom) < 1e-8 * direction_length) return false;
         const auto t = dot(normal, a - r.origin()) / denom;
@@ -53,12 +55,13 @@ class triangle : public hittable {
 
         const auto point = r.at(t);
         const auto planar = point - a;
-        // check if hit is inside triangle
+        //coordinates say how far the point is along each edge.
+        //if either is negative or sum is < 1, the point = outside.
         const auto beta = dot(w, cross(planar, edge_c));
         const auto gamma = dot(w, cross(edge_b, planar));
         if (!(beta >= 0 && gamma >= 0 && beta + gamma <= 1)) return false;
 
-        // mix texture coordinates
+        // Use the same weights to find the texture coordinates.
         const auto alpha = 1 - beta - gamma;
         rec.u = alpha * ta[0] + beta * tb[0] + gamma * tc[0];
         rec.v = alpha * ta[1] + beta * tb[1] + gamma * tc[1];
