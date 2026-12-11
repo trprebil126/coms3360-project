@@ -64,6 +64,7 @@ class image_texture : public texture {
             throw std::invalid_argument("Image texture coordinates must be finite");
         }
         u = std::clamp(u, 0.0, 1.0);
+        // flip v, image rows go down
         v = 1.0 - std::clamp(v, 0.0, 1.0);
         const auto x = std::min(static_cast<int>(u * image.width()), image.width() - 1);
         const auto y = std::min(static_cast<int>(v * image.height()), image.height() - 1);

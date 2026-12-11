@@ -87,6 +87,7 @@ class mixture_pdf : public pdf {
     }
 
     vec3 generate() const override {
+        // 50% chance for either method
         return p[random_double() < 0.5 ? 0 : 1]->generate();
     }
 

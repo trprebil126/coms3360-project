@@ -16,6 +16,7 @@ inline std::size_t obj_index(const std::string& text, std::size_t count) {
     if (result.ec != std::errc() || result.ptr != text.data() + text.size() || index == 0) {
         throw std::runtime_error("Invalid OBJ index");
     }
+    // OBJ starts at 1, negative indices count from the end
     long long resolved;
     if (index > 0) {
         resolved = static_cast<long long>(index) - 1;
@@ -43,6 +44,7 @@ inline void parse_obj_corner(const std::string& corner, bool textured, std::size
 inline void add_obj_face(std::istream& fields, const std::vector<point3>& vertices,
                          const std::vector<triangle::uv>& uvs,
                          const std::shared_ptr<material>& mat, hittable_list& triangles) {
+    // Only triangle faces
     std::string corners[3], extra;
     if (!(fields >> corners[0] >> corners[1] >> corners[2]) || (fields >> extra)) {
         throw std::runtime_error("Faces must have three vertices");

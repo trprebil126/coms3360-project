@@ -35,6 +35,7 @@ class constant_medium : public hittable {
         if (rec1.t >= rec2.t) return false;
 
         const auto distance_inside_boundary = (rec2.t - rec1.t) * ray_length;
+        // random distance before scattering
         const auto hit_distance = neg_inv_density * std::log(random_double());
         if (!std::isfinite(hit_distance) || hit_distance >= distance_inside_boundary) return false;
 

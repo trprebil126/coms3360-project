@@ -43,6 +43,7 @@ class lambertian : public material {
 
     bool scatter(const ray&, const hit_record& rec, scatter_record& srec) const override {
         srec.attenuation = tex->value(rec.u, rec.v, rec.p);
+        // cosine sampling -> rays near the normal
         if (uniform_sampling) srec.pdf_ptr = std::make_shared<hemisphere_pdf>(rec.normal);
         else srec.pdf_ptr = std::make_shared<cosine_pdf>(rec.normal);
         srec.skip_pdf = false;
@@ -106,6 +107,7 @@ class dielectric : public material {
         const auto cos_theta = std::fmin(dot(-unit_direction, rec.normal), 1.0);
         const auto sin_theta = std::sqrt(std::fmax(0.0, 1.0 - cos_theta * cos_theta));
 
+        // glass reflect or refract
         const auto direction = (ri * sin_theta > 1.0 || reflectance(cos_theta, ri) > random_double())
                              ? reflect(unit_direction, rec.normal) : refract(unit_direction, rec.normal, ri);
         srec.skip_pdf_ray = ray(rec.p, direction, r_in.time());

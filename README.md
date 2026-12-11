@@ -4,8 +4,10 @@ Build from the repository root with a C++17 compiler:
 
 ```powershell
 g++ -std=c++17 -O2 -pthread src\main.cpp -o raytracer.exe
-.\raytracer.exe > render.ppm
+cmd /c ".\raytracer.exe > render.ppm"
 ```
+
+With `make` installed, `make` builds the renderer and `make clean` removes it.
 
 Run from the repository root so the Earth scene can find `assets/earthmap.jpg`.
 The image texture loader supports formats provided by stb_image and reports
@@ -14,7 +16,10 @@ The stb_image implementation is compiled in `src/main.cpp`; other programs that
 load images must define `STB_IMAGE_IMPLEMENTATION` in exactly one source file
 before including `texture.h`.
 
-Scene definitions are in `src/scenes.h`; choose which to render in `src/main.cpp`.
+Choose a scene by number when the program starts. The menu and render progress
+appear in the terminal while the image is saved to `render.ppm`. The menu
+offers the snowman, bouncing spheres, cube-map, and Cornell scenes. Scene
+definitions are in `src/scenes.h`, and the menu is in `src/main.cpp`.
 Object transforms (`translate` and `rotate_y`) are defined in `src/hittable.h`.
 The core camera, hittables, materials, textures, and PDFs follow the book series'
 header-based organization. Project-specific features such as parallel rendering,
@@ -53,7 +58,8 @@ and export without normals or materials before loading. A single material is
 provided by the scene, and the mesh uses a BVH.
 
 The active `snowman_scene()` renders a snowman with a hat, carrot nose, scarf,
-coal details, and twig arms in a snowy setting. The `cube_map_scene()`
+coal details, and twig arms. Its background includes volumetric clouds and
+Perlin-textured rocks grouped in a BVH. The `cube_map_scene()`
 demonstrates a cube-map background with a textured pyramid, checkerboard
 ground, and metal, glass, and diffuse spheres.
 The six small, colored sample images in `assets/cube_map` make the faces easy

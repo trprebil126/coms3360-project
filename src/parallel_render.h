@@ -35,6 +35,7 @@ std::vector<color> render_rows_parallel(int image_width, int image_height, int t
     auto render_rows = [&]() {
         try {
             while (!failed) {
+                // grab the next row and put its pixels in the buffer
                 const auto row = next_row.fetch_add(1);
                 if (row >= height) break;
                 for (int i = 0; i < image_width; ++i) {
@@ -58,6 +59,7 @@ std::vector<color> render_rows_parallel(int image_width, int image_height, int t
         throw;
     }
     for (auto& worker : workers) worker.join();
+    //pass errors back
     if (error) std::rethrow_exception(error);
     return pixels;
 }

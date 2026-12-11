@@ -47,6 +47,7 @@ class quad : public hittable {
 
         const auto intersection = r.at(t);
         const auto planar = intersection - Q;
+        // make sure hit is inside the quad
         const auto alpha = dot(w, cross(planar, v));
         const auto beta = dot(w, cross(u, planar));
         if (!interval(0, 1).contains(alpha) || !interval(0, 1).contains(beta)) return false;

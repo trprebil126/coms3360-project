@@ -55,6 +55,7 @@ class translate : public hittable {
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
+        // move ray instead, then move the hit back
         const ray offset_r(r.origin() - offset, r.direction(), r.time());
         if (!object->hit(offset_r, ray_t, rec)) return false;
         rec.p += offset;
@@ -104,6 +105,7 @@ class rotate_y : public hittable {
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         const auto& p = r.origin();
         const auto& d = r.direction();
+        // rotate ray back into space
         const point3 origin(cos_theta * p.x() - sin_theta * p.z(), p.y(), sin_theta * p.x() + cos_theta * p.z());
         const vec3 direction(cos_theta * d.x() - sin_theta * d.z(), d.y(), sin_theta * d.x() + cos_theta * d.z());
         if (!object->hit(ray(origin, direction, r.time()), ray_t, rec)) return false;

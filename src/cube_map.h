@@ -41,6 +41,7 @@ class cube_map {
 
         int face;
         double u, v;
+        // biggest side picks the cube face
         if (abs_x >= abs_y && abs_x >= abs_z) {
             face = x > 0 ? positive_x : negative_x;
             u = x > 0 ? -z : z;

@@ -62,6 +62,7 @@ class quadric : public hittable {
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
+        // plug ray into equation
         const auto coefficients = ray_coefficients(r);
         const auto a = coefficients.a;
         const auto b = coefficients.b;
@@ -119,6 +120,7 @@ class quadric : public hittable {
     bool try_root(double t, const ray& r, interval ray_t, hit_record& rec) const {
         if (!std::isfinite(t) || !ray_t.contains(t)) return false;
         const auto p = r.at(t);
+        // clip to the box
         for (int axis = 0; axis < 3; ++axis) {
             if (!std::isfinite(p[axis]) || !bbox.axis_interval(axis).contains(p[axis])) return false;
         }

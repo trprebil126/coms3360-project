@@ -30,6 +30,7 @@ class perlin {
             lattice[axis] = static_cast<int>(wrapped);
         }
 
+        //smooth out grid edges
         const auto smooth = [](double t) { return t * t * (3 - 2 * t); };
         const double u = fraction[0], v = fraction[1], w = fraction[2];
         const double su = smooth(u), sv = smooth(v), sw = smooth(w);
@@ -51,6 +52,7 @@ class perlin {
 
     double turb(const point3& point, int depth = 7) const {
         if (depth < 0) throw std::invalid_argument("Noise depth can't be negative");
+        // layer noise for more detail
         double result = 0;
         double weight = 1;
         auto sample = point;

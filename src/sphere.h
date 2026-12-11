@@ -24,6 +24,7 @@ class sphere : public hittable {
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
+        // sphere position at this rays time
         const auto current_center = center.at(r.time());
         auto oc = r.origin() - current_center;
         auto a = r.direction().length_squared();

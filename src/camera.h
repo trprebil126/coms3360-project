@@ -63,6 +63,7 @@ class camera {
 
     color render_pixel(int i, int j, const hittable& world, const hittable* lights) const {
         color pixel_color(0, 0, 0);
+        // check different spots to smooth edges
         if (stratified_sampling) {
             for (int s_j = 0; s_j < sqrt_spp; ++s_j) {
                 for (int s_i = 0; s_i < sqrt_spp; ++s_i) {
@@ -134,6 +135,7 @@ class camera {
 
     void initialize_sampling(double height) {
         image_height = height < 1 ? 1 : int(height);
+        // stratified samples need a square grid
         sqrt_spp = int(std::sqrt(samples_per_pixel));
         recip_sqrt_spp = 1.0 / sqrt_spp;
         pixel_samples_scale = stratified_sampling ? 1.0 / (sqrt_spp * sqrt_spp) : 1.0 / samples_per_pixel;
@@ -183,6 +185,7 @@ class camera {
 
     ray get_ray(int i, int j, const vec3& offset) const {
         const auto pixel_sample = pixel00_loc + ((i + offset.x()) * pixel_delta_u) + ((j + offset.y()) * pixel_delta_v);
+        // random lens point for blur
         const auto p = defocus_angle == 0 ? vec3(0, 0, 0) : random_in_unit_disk();
         const auto origin = center + p.x() * defocus_disk_u + p.y() * defocus_disk_v;
         return ray(origin, pixel_sample - origin, random_double());
@@ -192,6 +195,7 @@ class camera {
                            const scatter_record& srec, const hittable* lights,
                            ray& scattered, double& pdf_value) const {
         if (mixture_sampling) {
+            // mix target and material sampling
             auto light_pdf = std::make_shared<hittable_pdf>(*lights, rec.p);
             mixture_pdf mixed_pdf(light_pdf, srec.pdf_ptr);
             scattered = ray(rec.p, mixed_pdf.generate(), incoming.time());
@@ -249,6 +253,7 @@ class camera {
             if (!(pdf_value > 0) || !std::isfinite(pdf_value)) {
                 throw std::logic_error("Sampling PDF must be positive and finite");
             }
+            // adjust for sampling probability
             return emitted + (scattering_pdf / pdf_value) * srec.attenuation
                            * ray_color(scattered, depth - 1, world, lights);
         }

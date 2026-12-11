@@ -53,10 +53,12 @@ class triangle : public hittable {
 
         const auto point = r.at(t);
         const auto planar = point - a;
+        // check if hit is inside triangle
         const auto beta = dot(w, cross(planar, edge_c));
         const auto gamma = dot(w, cross(edge_b, planar));
         if (!(beta >= 0 && gamma >= 0 && beta + gamma <= 1)) return false;
 
+        // mix texture coordinates
         const auto alpha = 1 - beta - gamma;
         rec.u = alpha * ta[0] + beta * tb[0] + gamma * tc[0];
         rec.v = alpha * ta[1] + beta * tb[1] + gamma * tc[1];
